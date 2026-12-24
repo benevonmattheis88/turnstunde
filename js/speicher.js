@@ -1,0 +1,79 @@
+// Alles bleibt auf dem Gerät: ein JSON-Eintrag im Browserspeicher, dazu Sichern und Einlesen als Datei.
+import { STANDARD } from './plan.js';
+import { UEBUNGEN } from './uebungen.js';
+
+const SCHLUESSEL = 'turnstunde.v1';
+const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], beschwerden: [], laufend: null });
+
+const zahl = (x, a, b, sonst) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : sonst);
+const wahl = (x, liste, sonst) => (liste.includes(x) ? x : sonst);
+const datum = x => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? new Date(x).toISOString() : null);
+
+// Nimmt nur an, was die App kennt. So kann eine kaputte oder fremde Datei nichts durcheinanderbringen.
+export function pruefe(roh) {
+  const z = leer();
+  if (!roh || typeof roh !== 'object') return z;
+  const e = roh.einstellungen || {};
+  z.eingerichtet = roh.eingerichtet === true;
+  z.einstellungen = {
+    proWoche: wahl(e.proWoche, [1, 2, 3], STANDARD.proWoche),
+    minuten: wahl(e.minuten, [10, 15, 20, 30], STANDARD.minuten),
+    lauftage: Array.isArray(e.lauftage) ? [0, 1, 2, 3, 4, 5, 6].filter(t => e.lauftage.includes(t)) : [],
+    langerLauf: wahl(e.langerLauf, [0, 1, 2, 3, 4, 5, 6], null),
+    beine: wahl(e.beine, ['aus', 'wenig', 'normal'], STANDARD.beine),
+    schulter: e.schulter === true,
+    stimme: e.stimme !== false,
+    musik: wahl(e.musik, ['eigene', 'andere', 'aus'], STANDARD.musik),
+    lautstaerke: zahl(e.lautstaerke, 0, 1, STANDARD.lautstaerke),
+  };
+  for (const [id, s] of Object.entries(roh.staende || {})) {
+    const u = Object.hasOwn(UEBUNGEN, id) && UEBUNGEN[id];
+    if (!u || !s) continue;
+    const stufe = Math.round(zahl(s.stufe, 0, u.stufen.length - 1, u.start));
+    z.staende[id] = {
+      stufe, ziel: Math.round(zahl(s.ziel, u.stufen[stufe].min, u.stufen[stufe].max, u.stufen[stufe].min)),
+      getestet: s.getestet === true, unter: zahl(s.unter, 0, 5, 0), ruheBis: datum(s.ruheBis),
+    };
+  }
+  for (const v of Array.isArray(roh.verlauf) ? roh.verlauf : []) {
+    if (!datum(v?.datum)) continue;
+    z.verlauf.push({
+      datum: datum(v.datum), typ: v.typ === 'B' ? 'B' : 'A', minuten: Math.round(zahl(v.minuten, 0, 300, 0)),
+      uebungen: (Array.isArray(v.uebungen) ? v.uebungen : []).filter(x => Object.hasOwn(UEBUNGEN, x?.id)).map(x => ({
+        id: x.id, stufe: Math.round(zahl(x.stufe, 0, UEBUNGEN[x.id].stufen.length - 1, 0)),
+        geschafft: (Array.isArray(x.geschafft) ? x.geschafft : []).map(n => Math.round(zahl(n, 0, 999, 0))),
+      })),
+    });
+  }
+  z.verlauf.sort((a, b) => a.datum.localeCompare(b.datum));
+  z.beschwerden = (Array.isArray(roh.beschwerden) ? roh.beschwerden : [])
+    .filter(b => datum(b?.datum) && Number.isFinite(b.wert))
+    .map(b => ({ datum: datum(b.datum), wert: Math.round(zahl(b.wert, 0, 10, 0)) }));
+  return z;
+}
+
+export function lade() {
+  try {
+    const roh = JSON.parse(localStorage.getItem(SCHLUESSEL));
+    const z = pruefe(roh);
+    z.laufend = roh?.laufend ?? null;     // nur aus dem eigenen Speicher, nie aus einer Datei
+    return z;
+  } catch { return leer(); }
+}
+export const sichere = z => localStorage.setItem(SCHLUESSEL, JSON.stringify(z));
+
+export async function gibAus(z) {
+  const name = `turnstunde-${new Date().toISOString().slice(0, 10)}.json`;
+  const datei = new File([JSON.stringify({ ...z, laufend: null }, null, 1)], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [datei] })) {
+    try { await navigator.share({ files: [datei] }); return; } catch (f) { if (f.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(datei); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+export function liesEin(text) {
+  const roh = JSON.parse(text);
+  if (roh?.version !== 1 || !Array.isArray(roh.verlauf)) throw new Error('Das ist keine Sicherung dieser App.');
+  return pruefe(roh);
+}
