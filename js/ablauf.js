@@ -76,13 +76,13 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
       wdh = 0;
       dauer = u.zeit ? (s.test ? st.max : s.ziel) : Infinity;
       const nebenText = u.zeit ? 'Sekunden' : st.seiten === 2 ? `von ${s.test && seite === 1 ? 'offen' : zielZahl()}, ${seite === 1 ? 'erste' : 'andere'} Seite` : s.test ? 'Test, ohne Ziel' : `von ${s.ziel}`;
-      buehne.innerHTML = `<h1 class="klein">${esc(u.name)}, ${esc(st.name)}</h1>${film(s.id, s.stufe)}<p class="zahl">${u.zeit ? dauer : 0}</p><p class="neben">${esc(nebenText)}</p><p class="takt"></p>`;
+      buehne.innerHTML = `<h1 class="klein">${esc(u.name)}, ${esc(st.name)}</h1>${film(s.id, s.stufe, { wahl: false, andereSeite: seite === 2 })}<p class="zahl">${u.zeit ? dauer : 0}</p><p class="neben">${esc(nebenText)}</p><p class="takt"></p>`;
       fuss.innerHTML = `<button data-tu="halt">${knopf}</button><button data-tu="satzende">Satz beenden</button>`;
       ton.signal('ende');
     }
     if (phase === 'wechsel') {
       dauer = WECHSEL;
-      buehne.innerHTML = '<h1>Andere Seite</h1><p class="zahl"></p>';
+      buehne.innerHTML = `<h1>Andere Seite</h1>${film(s.id, s.stufe, { wahl: false, andereSeite: true })}<p class="zahl"></p>`;
       ton.sprich('Andere Seite.', true); ansage.textContent = 'Andere Seite';
     }
     if (phase === 'pause') {
@@ -168,8 +168,9 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
     setzePegel(vor + (p.pegel - vor) * weich(rest / p.s));
     const v = buehne.querySelector('video');
     if (v && v.readyState > 1 && !v.seeking && SCHNELL === 1) {      // Figur und Zählstimme bleiben im selben Takt
-      const soll = t % runde, ab = Math.abs(v.currentTime - soll);
-      if (Math.min(ab, runde - ab) > 0.25) v.currentTime = soll;
+      const lang = Math.max(1, Math.round(v.duration / runde)) * runde;      // beim Käfer zeigt ein Film beide Seiten
+      const soll = t % lang, ab = Math.abs(v.currentTime - soll);
+      if (Math.min(ab, lang - ab) > 0.25) v.currentTime = soll;
     }
     if (i !== takt) {
       takt = i; schreib('.takt', p.name);

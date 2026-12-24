@@ -26,6 +26,6 @@ npm test
 - `js/uebungen.js`: Übungen, Stufen und Takt
 - `js/plan.js`: Trainingsplan und Steigerung
 - `js/ablauf.js`: Ablauf eines Trainings
-- `werkzeuge/animation/`: Figuren. `./alles.sh rudern` rendert eine Übung mit Blender.
+- `werkzeuge/animation/`: `pose.py` beschreibt die Bewegungen, `flach.py` zeichnet sie einfach (Manim), `koerper.py` räumlich (Blender), `alles.py` rendert alle Filme nach `medien/`. Danach `FILME` in `sw.js` hochzählen.
 - Mit `?schnell=20` läuft ein Training zum Ausprobieren 20-mal so schnell.
 - Nach jeder Änderung `VERSION` in `sw.js` hochzählen, sonst zeigt das iPhone die alte Fassung.

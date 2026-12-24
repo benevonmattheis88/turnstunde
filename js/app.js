@@ -3,7 +3,7 @@ import * as P from './plan.js';
 import * as S from './speicher.js';
 import { Ton } from './ton.js';
 import { starteAblauf } from './ablauf.js';
-import { esc, film, TAGE, TAGE_LANG } from './html.js';
+import { esc, film, filmListe, setzeArt, wechsleArt, ARTEN, TAGE, TAGE_LANG } from './html.js';
 
 const app = document.getElementById('app'), leiste = document.getElementById('leiste');
 let z = S.lade(), seite = 'heute', kurz = false, probe = null;
@@ -14,6 +14,7 @@ const liste = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} un
 const BEREICHE = [['heute', 'Heute'], ['uebungen', 'Übungen'], ['verlauf', 'Verlauf'], ['einstellungen', 'Einstellungen']];
 function zeige(neu, oben = true) {
   probe?.ende(); probe = null;
+  setzeArt(z.einstellungen.film);
   seite = neu;
   leiste.hidden = false;
   leiste.innerHTML = BEREICHE.map(([id, n]) => `<button data-seite="${id}"${id === seite ? ' aria-current="page"' : ''}>${n}</button>`).join('');
@@ -130,7 +131,7 @@ function uebung(id) {
   const u = UEBUNGEN[id], st = P.standVon(z.staende, id), ruht = st.ruheBis && new Date(st.ruheBis) > new Date();
   app.innerHTML = `<div class="seite"><button class="zurueck" data-seite="${seite}">Zurück</button>
     <h1 class="gross">${esc(u.name)}</h1><p>${esc(u.muskeln)}</p>
-    ${film(id, st.stufe) || '<p class="hinweis">Die Animation für diese Stufe folgt.</p>'}
+    ${film(id, st.stufe)}
     <ol class="schritte">${u.schritte.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p><b>Achte darauf:</b> ${esc(u.achte)}</p>
     ${ruht ? `<p class="hinweis warnung">Pausiert bis ${tagText(st.ruheBis)}, weil sie wehtat. <button data-ruhe="${id}">Pause aufheben</button></p>` : ''}
     <h2>Stufen</h2>
@@ -181,6 +182,7 @@ function einstellungen() {
     ${auswahl('musik', 'Musik', [['eigene', 'aus der App'], ['andere', 'meine eigene läuft'], ['aus', 'keine']], e.musik, 'Mit „meine eigene läuft“ soll zum Beispiel Spotify weiterspielen.')}
     ${e.musik === 'eigene' ? auswahl('lautstaerke', 'Lautstärke der Musik', [[0.25, 'leise'], [0.5, 'mittel'], [0.9, 'laut']], e.lautstaerke) : ''}
     <button data-tu="probe">Stimme und Musik anhören</button>
+    ${auswahl('film', 'Animationen', ARTEN.map(([a, n]) => [a, n.toLowerCase()]), e.film, 'Beide zeigen dieselbe Bewegung. Du kannst auch direkt unter jeder Animation umschalten.')}
     <h2>Deine Daten</h2><p>Alles liegt nur auf diesem Gerät. Sichere es ab und zu als Datei.</p>
     <div class="reihe"><button data-tu="ausgeben">Sichern</button><label class="knopf">Einlesen<input type="file" accept="application/json,.json" data-tu="einlesen"></label></div>
     <button class="weh" data-tu="loeschen">Alles löschen</button>`;
@@ -194,8 +196,10 @@ function einrichten() {
 
 
 document.addEventListener('click', ev => {
-  const k = ev.target.closest('button'); if (!k || document.body.classList.contains('im-training')) return;
+  const k = ev.target.closest('button'); if (!k) return;
   const d = k.dataset;
+  if (d.filmart) { z.einstellungen.film = d.filmart; sichern(); return wechsleArt(d.filmart); }      // geht auch im Training
+  if (document.body.classList.contains('im-training')) return;
   if (d.seite) return zeige(d.seite);
   if (d.uebung) return uebung(d.uebung);
   if (d.schmerz) return waehleSchmerz(k);
@@ -246,4 +250,8 @@ document.addEventListener('change', async ev => {
 });
 
 if (z.eingerichtet) zeige('heute'); else einrichten();
-if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+  navigator.serviceWorker.register('sw.js');
+  // Filme nach und nach aufs Gerät holen, die gewählte Darstellung zuerst. Danach läuft alles ohne Netz.
+  navigator.serviceWorker.ready.then(r => setTimeout(() => r.active.postMessage({ filme: filmListe(UEBUNGEN) }), 3000));
+}

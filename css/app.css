@@ -65,7 +65,13 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .weh { border-color: var(--rot); color: var(--rot); }
 .seite .weh[aria-pressed=true], .halle .weh[aria-pressed=true] { background: var(--rot); border-color: var(--rot); color: #fff; }
 
-.film { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--boden); border-radius: 4px; }
+.film { margin: 0; display: grid; gap: 8px; justify-items: center; }
+.film video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--boden); border-radius: 4px; }
+.film.andere-seite video { transform: scaleX(-1); }
+.filmart { display: flex; }
+.filmart button { min-height: 44px; padding: 6px 18px; font-size: 16px; border-width: 1.5px; }
+.filmart button:first-child { border-radius: 6px 0 0 6px; border-right: 0; }
+.filmart button:last-child { border-radius: 0 6px 6px 0; }
 .zurueck { justify-self: start; }
 .schritte, .danach ol { list-style: decimal; padding-left: 22px; display: grid; gap: 6px; }
 .stufen { border-left: 6px solid #b7c2c4; display: grid; }
@@ -100,7 +106,9 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .buehne { display: flex; flex-direction: column; align-items: center; text-align: center; overflow-y: auto; padding: 6px 0; gap: 4px; }
 .buehne h1 { font: 700 38px/1.05 var(--tafel); }
 .buehne h1.klein { font-size: 28px; }
-.buehne .film { flex: 0 1 auto; min-height: 0; max-height: 36vh; width: auto; max-width: 100%; margin: 8px 0; }
+.buehne .film { display: flex; flex-direction: column; align-items: center; flex: 0 1 auto; min-height: 0; width: 100%; margin: 8px 0; }
+.film .filmart { flex: none; }
+.buehne .film video { flex: 0 1 auto; min-height: 0; max-height: 36vh; width: auto; max-width: 100%; }
 .zahl { font: 700 min(52vw, 34vh)/.92 var(--tafel); font-variant-numeric: tabular-nums; margin-top: auto; }
 .zahl.mittel { font-size: 92px; margin: 0; }
 .neben { font: 700 30px/1 var(--tafel); }
@@ -120,12 +128,12 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .halle [aria-pressed=true] { background: var(--linie); border-color: var(--linie); color: var(--tinte); }
 .halle .weh { border-color: #ffb3a8; color: #ffd5ce; }
 .danach { display: grid; gap: 8px; background: var(--matte-tief); border-radius: 6px; padding: 14px; }
-.danach .film { max-height: 26vh; justify-self: center; }
+.danach .film video { max-height: 26vh; }
 .angehalten .zahl { opacity: .55; }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .buehne { display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: 24px; }
-  .buehne .film { grid-row: 1 / span 5; max-height: 62vh; }
+  .buehne .film { grid-row: 1 / span 5; } .buehne .film video { max-height: 62vh; }
   .buehne > :not(.film) { grid-column: 2; }
   .zahl { font-size: 42vh; margin: 0; } .takt { font-size: 40px; margin: 0; }
   [data-phase=pause] .buehne > * { grid-column: auto; }

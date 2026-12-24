@@ -1,27 +1,22 @@
-"""Flache Figur in Manim. Aufruf aus ~/Manim: uv run python flach.py rudern ziel.mp4 [--bild 1.5]"""
+"""Einfache Figur, gezeichnet mit Manim. Aus ~/Manim starten:
+  uv run python flach.py filme ZIELORDNER rudern-0 plank-1 …     fertige Filme mit Standbild
+  uv run python flach.py bogen ziel.png [Aufbau …]               Kontrollbogen, je Aufbau oben und unten"""
 import os
 import sys
 
 import numpy as np
-from manim import Dot, ManimColor, Rectangle, Scene, VGroup, VMobject, config, tempconfig
+from manim import Camera, ManimColor, VGroup, VMobject
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pose as S
 
-NAME, ZIEL = sys.argv[1], sys.argv[2]
-U = S.UEBUNG[NAME]
-M = 10.667 / U["breite"]
-KOERPER, HINTEN = "#3d5472", "#93a2b3"
+KOERPER, HINTEN, DUNKEL_HINTEN = "#3d5472", "#93a2b3", "#6b7789"
+RAND = 0.013
+W = np.linspace(0, 2 * np.pi, 64, endpoint=False)
 
 
-def B(p):
-    return np.array([(p[0] - U["mitte"][0]) * M, (p[1] - U["mitte"][1]) * M, 0])
-
-
-def form(kreise, farbe, op=1.0):
-    """Hülle um Kreise (Mittelpunkt, Radius): ein weicher, sich verjüngender Körperteil."""
-    w = np.linspace(0, 2 * np.pi, 48, endpoint=False)
-    q = np.concatenate([np.c_[p[0] + r * np.cos(w), p[1] + r * np.sin(w)] for p, r in kreise])
+def umriss(q):
+    """Konvexe Hülle ebener Punkte."""
     q = q[np.lexsort((q[:, 1], q[:, 0]))]
 
     def halb(z):
@@ -31,65 +26,142 @@ def form(kreise, farbe, op=1.0):
                 h.pop()
             h.append(p)
         return h[:-1]
-    pts = np.array(halb(q) + halb(q[::-1]))
-    m = VMobject(fill_color=ManimColor(farbe), fill_opacity=op, stroke_width=0)
-    m.set_points_as_corners([B(p) for p in np.r_[pts, pts[:1]]])
-    return m
+    return np.array(halb(q) + halb(q[::-1]))
 
 
-def hantel(h, farbe):
-    a = np.array([1.0, 0, 0])
-    g = VGroup(form([(h - .10 * a, .014), (h + .10 * a, .014)], farbe))
-    for s in (-1, 1):
-        c = h + s * .115 * a
-        g.add(form([(c + S.v(dx, dy, 0), .012) for dx in (-.035, .035) for dy in (-.05, .05)], farbe))
-    return g
+class Figur:
+    def __init__(self, name):
+        self.u = u = S.AUFBAU[name]
+        self.d, self.r, self.o = S.blick(*u["flach"])
+        self.m, breite = S.rahmen(u, *u["flach"])
+        self.z = 10.667 / breite
+
+    def E(self, p):
+        q = p - self.m
+        return np.array([np.dot(q, self.r), np.dot(q, self.o)])
+
+    def form(self, kugeln, farbe, mehr=0.0):
+        q = np.concatenate([np.c_[e[0] + (r + mehr) * np.cos(W), e[1] + (r + mehr) * np.sin(W)] for e, r in ((self.E(p), r) for p, r in kugeln)])
+        return self.flaeche(umriss(q), farbe)
+
+    def flaeche(self, pts, farbe):
+        m = VMobject(fill_color=ManimColor(farbe), fill_opacity=1, stroke_width=0)
+        m.set_points_as_corners(np.c_[np.r_[pts, pts[:1]] * self.z, np.zeros(len(pts) + 1)])
+        return m
+
+    def hantel(self, h, a, farbe):
+        g = 1.0 if self.u["hantel"] == 5 else 0.74
+        t = [([(h - .10 * a, .013), (h + .10 * a, .013)], farbe)]
+        b = S.eins(np.cross(a, S.v(0.31, 0.17, 0.94) if abs(a[2]) < .9 else S.v(1, 0, 0)))
+        c = np.cross(a, b)
+        for s in (-1, 1):
+            t.append(([(h + a * (s * (.085 + .08 * g * e)) + .062 * g * (np.cos(w) * b + np.sin(w) * c), .006) for e in (0, 1) for w in np.arange(6) * np.pi / 3], farbe))
+        return t
+
+    def bild(self, k, seite):
+        p, u, f, g = self.u["f"](k, seite), self.u, self.form, VGroup()
+        x0, x1, z = S.matte(u)
+        g.add(f([(S.v(x, y, s * z), .004) for x in (x0, x1) for y in (-.022, -.004) for s in (-1, 1)], "#a9c1df" if u["flach"][1] > 15 else S.MATTE))
+        for m, gr, farbe in sorted(u["teile"], key=lambda t: np.dot(t[0], self.d)):
+            g.add(self.flaeche(umriss(np.array([self.E(e) for e in S.ecken(m, gr)])), farbe))
+
+        rot, tief = set(u["muskeln"]), lambda *q: np.dot(sum(q) / len(q), self.d)
+        a1, a2 = S.eins(p["taille"] - p["huefte"]), S.eins(p["schulter"] - p["taille"])
+        v1, q, vo, T = np.cross(a1, p["quer"]) * np.sign(np.dot(np.cross(a1, p["quer"]), p["vorn"]) or 1), p["quer"], p["vorn"], p["taille"]
+        mitte = tief(p["huefte"], p["schulter"])
+        gruppen = []
+
+        def muskel(a, b, r):               # roter Kern in der Mitte eines Glieds
+            return ([(a + .22 * (b - a), r), (a + .80 * (b - a), r * .85)], S.ROT)
+        for n, s in S.SEITEN:
+            hinten = tief(p["s" + n], p["e" + n]) < mitte - .06
+            c = HINTEN if hinten else KOERPER
+            t = []
+            if u["hantel"] and n in u["wer"] and not (u["eine"] and n == "l"):
+                h = (p["hr"] + p["hl"]) / 2 if u["eine"] else p["h" + n]
+                t += self.hantel(h, p["a" + n], DUNKEL_HINTEN if hinten else S.TINTE)
+            t += [([(p["s" + n], .058), (p["e" + n], .044)], c), ([(p["e" + n], .043), (p["h" + n], .03)], c), ([(p["h" + n], .036)], c)]
+            if not hinten:
+                if "oberarm" in rot:
+                    t.append(muskel(p["s" + n], p["e" + n], .03))
+                if "schulter" in rot or "schulter_" + n in rot:
+                    t.append(([(p["s" + n], .048)], S.ROT))
+            gruppen.append((tief(p["s" + n], p["e" + n], p["h" + n]) + .03, t))
+            hinten = tief(p["b" + n], p["k" + n]) < mitte - .06
+            c = HINTEN if hinten else KOERPER
+            t = [([(p["b" + n], .085), (p["k" + n], .06)], c), ([(p["k" + n], .058), (p["f" + n], .038)], c), ([(p["f" + n], .038), (p["z" + n], .026)], c)]
+            if "oberschenkel" in rot and not hinten:
+                t.append(muskel(p["b" + n], p["k" + n], .046))
+            gruppen.append((tief(p["b" + n], p["k" + n], p["f" + n]) - .02, t))
+
+        kopf = [([(p["schulter"], .045), (p["kopf"], .05)], KOERPER), ([(p["kopf"], .096), (p["kopf"] + .035 * S.eins(p["kopf"] - p["schulter"]), .09)], KOERPER)]
+        vorne = np.dot(p["kopf"] - p["schulter"], self.d) > .1       # Kopf ragt zum Betrachter: eigener Rand
+        if vorne:
+            gruppen.append((tief(p["kopf"]) + .2, kopf))
+        rumpf = ([] if vorne else kopf) + [
+                 ([(p["br"], .088), (p["bl"], .088), (T + .045 * q, .084), (T - .045 * q, .084)], KOERPER),
+                 ([(T + s * .045 * q, .086) for s in (-1, 1)] + [(T + .21 * a2 + s * .09 * q, .108) for s in (-1, 1)] + [(p["schulter"] + s * .12 * q, .062) for s in (-1, 1)], KOERPER)]
+
+        def fleck(normale, kugeln):        # Muskel auf dem Rumpf, nur wenn er dem Betrachter zugewandt ist
+            if np.dot(normale, self.d) > -.2:
+                rumpf.append((kugeln, S.ROT))
+        for s in (-1, 1):
+            if abs(np.dot(q, self.d)) > .7 and np.dot(q * s, self.d) < 0:
+                continue
+            if "ruecken" in rot:
+                fleck(-vo, [(T + .06 * a2 - .052 * vo + s * .05 * q, .028), (T + .23 * a2 - .058 * vo + s * .075 * q, .05), (T + .32 * a2 - .03 * vo + s * .10 * q, .034)])
+            if "brust" in rot:
+                fleck(vo, [(T + .16 * a2 + .066 * vo + s * .055 * q, .036), (T + .26 * a2 + .05 * vo + s * .085 * q, .044)])
+            if "bauch" in rot:
+                fleck(vo, [(p["huefte"] + .07 * a1 + .046 * v1 + s * .03 * q, .03), (T + .02 * a2 + .05 * vo + s * .035 * q, .03)])
+                fleck(vo, [(T + .02 * a2 + .05 * vo + s * .035 * q, .03), (T + .13 * a2 + .062 * vo + s * .045 * q, .034)])
+            if "po" in rot:
+                fleck(-v1, [(p["huefte"] - .045 * v1 + .02 * a1 + s * .05 * q, .042)])
+            if "nacken" in rot:
+                rumpf.append(([(p["schulter"] + .07 * a2, .035), (p["sr" if s > 0 else "sl"] + .035 * a2 - .05 * s * q, .024)], S.ROT))
+        gruppen.append((mitte, rumpf))
+        if "sack" in p:
+            c = p["sack"]
+            gruppen.append((tief(p["hr"], p["hl"], c) - .05, [([(c + S.v(a, b, d), .03) for a in (-.06, .06) for b in (-.14, .12) for d in (-.11, .11)], S.LINIE), ([(c + S.v(0, .13, 0), .02), (c + S.v(0, .20, 0), .016)], S.LINIE)]))
+        for _, t in sorted(gruppen, key=lambda x: x[0]):
+            for kugeln, farbe in t:        # heller Rand, damit übereinanderliegende Körperteile lesbar bleiben
+                if farbe != S.ROT:
+                    g.add(f(kugeln, S.BODEN, RAND))
+            for kugeln, farbe in t:
+                g.add(f(kugeln, farbe))
+        return g
 
 
-def figur(t):
-    p, g = U["f"](t), VGroup()
-    g.add(Rectangle(width=12, height=.05, fill_color=ManimColor(S.MATTE), fill_opacity=1, stroke_width=0).move_to(B(S.v(U["mitte"][0], 0, 0)) + np.array([0, -.03, 0])))
-    if U["bank"]:
-        x, y = S.KANTE[:2]
-        g.add(form([(S.v(x + .02 + d, y - .035, 0), .03) for d in (0, .5)], S.LINIE))
-        for d in (.06, .44):
-            g.add(form([(S.v(x + d, y - .05, 0), .022), (S.v(x + d, .02, 0), .022)], S.LINIE))
-
-    def seite(n, farbe):
-        g.add(form([(p["b" + n], .085), (p["k" + n], .06)], farbe), form([(p["k" + n], .058), (p["f" + n], .038)], farbe),
-              form([(p["f" + n], .038), (p["z" + n], .026)], farbe))
-
-    def arm(n, farbe, oberarm):
-        if n == "r":                   # heller Rand, damit der Arm vor dem Rumpf lesbar bleibt
-            g.add(form([(p["s" + n], .068), (p["e" + n], .056)], S.BODEN), form([(p["e" + n], .056), (p["h" + n], .042)], S.BODEN))
-        if U["hanteln"]:
-            g.add(hantel(p["h" + n], S.TINTE if n == "r" else "#6b7789"))
-        g.add(form([(p["s" + n], .058), (p["e" + n], .044)], oberarm), form([(p["e" + n], .043), (p["h" + n], .03)], farbe), form([(p["h" + n], .036)], farbe))
-    seite("l", HINTEN); arm("l", HINTEN, HINTEN)
-    h, s = p["huefte"], p["schulter"]
-    achse = (s - h) / np.linalg.norm(s - h)
-    vorn = np.array([achse[1], -achse[0], 0])
-    g.add(form([(s, .045), (p["kopf"], .05)], KOERPER))
-    g.add(form([(p["kopf"], .098), (p["kopf"] + .035 * achse, .092)], KOERPER))
-    g.add(form([(h, .098), (h + .22 * achse, .088)], KOERPER), form([(h + .2 * achse, .088), (s - .07 * achse, .118), (s, .07)], KOERPER))
-    q = -1 if U["muskel"] == "ruecken" else 1
-    g.add(form([(s - .30 * achse + q * .052 * vorn, .03), (s - .10 * achse + q * .058 * vorn, .052), (s - .01 * achse + q * .03 * vorn, .036)], S.ROT))
-    seite("r", KOERPER)
-    arm("r", KOERPER, KOERPER)
-    g.add(form([(p["sr"], .048)], S.ROT))
-    return g
+def kamera(px=S.PX, py=S.PY):
+    return Camera(pixel_width=px, pixel_height=py, frame_width=10.667, frame_height=8, background_color=ManimColor(S.BODEN), background_opacity=1)
 
 
-class Bild(Scene):
-    def construct(self):
-        n = U["dauer"] * S.FPS
-        for i in ([int(float(sys.argv[4]) * S.FPS)] if "--bild" in sys.argv else range(n)):
-            self.clear(); self.add(figur(i / S.FPS)); self.wait(1 / S.FPS)
+def pixel(cam, m):
+    cam.reset(); cam.capture_mobjects([m])
+    return cam.pixel_array[:, :, :3].copy()
 
 
-ORT = os.path.join(os.path.dirname(os.path.abspath(ZIEL)), "manim_" + NAME)
-with tempconfig(dict(pixel_width=S.PX, pixel_height=S.PY, frame_width=10.667, frame_height=8, frame_rate=S.FPS, background_color=S.BODEN,
-                     media_dir=ORT, video_dir=ORT, partial_movie_dir=ORT + "/teile", images_dir=ORT, output_file="film", disable_caching=True,
-                     save_last_frame="--bild" in sys.argv, verbosity="ERROR", progress_bar="none")):
-    s = Bild(); s.render()
-    os.replace(s.renderer.file_writer.image_file_path if "--bild" in sys.argv else s.renderer.file_writer.movie_file_path, ZIEL)
+def film(cam, name, takt, ziel):
+    uebung, i = name.rsplit("-", 1)
+    F = Figur(S.STUFEN[uebung][int(i)])
+    S.kodiere(f"{ziel}/{name}", S.bilder(name, takt), lambda b: pixel(cam, F.bild(S.weich(float(b[1])), b[0])).tobytes())
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "filme":
+        os.makedirs(sys.argv[2], exist_ok=True)
+        T, cam = S.takte(), kamera()
+        for name in sys.argv[3:] or T:
+            film(cam, name, T[name], sys.argv[2])
+    else:
+        from PIL import Image, ImageDraw
+        namen, cam = sys.argv[3:] or list(S.AUFBAU), kamera(320, 240)
+        spalten = 6
+        bogen = Image.new("RGB", (spalten * 320, -(-2 * len(namen) // spalten) * 240))
+        for i, n in enumerate(namen):
+            for j, k in enumerate((1, 0)):
+                b = Image.fromarray(pixel(cam, Figur(n).bild(k, "r")))
+                ImageDraw.Draw(b).text((6, 4), f"{n} k={k}", fill="black")
+                q = 2 * i + j
+                bogen.paste(b, (q % spalten * 320, q // spalten * 240))
+        bogen.save(sys.argv[2])

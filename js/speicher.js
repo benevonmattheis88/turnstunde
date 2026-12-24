@@ -25,6 +25,7 @@ export function pruefe(roh) {
     stimme: e.stimme !== false,
     musik: wahl(e.musik, ['eigene', 'andere', 'aus'], STANDARD.musik),
     lautstaerke: zahl(e.lautstaerke, 0, 1, STANDARD.lautstaerke),
+    film: wahl(e.film, ['flach', 'raum'], STANDARD.film),
   };
   for (const [id, s] of Object.entries(roh.staende || {})) {
     const u = Object.hasOwn(UEBUNGEN, id) && UEBUNGEN[id];

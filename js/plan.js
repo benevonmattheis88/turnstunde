@@ -8,7 +8,7 @@ export const TEST_MAX = 5;      // so viele Wiederholungen über dem Ziel, bis e
 
 export const STANDARD = {
   proWoche: 2, minuten: 20, lauftage: [], langerLauf: null, beine: 'wenig',
-  schulter: false, stimme: true, musik: 'eigene', lautstaerke: 0.5,
+  schulter: false, stimme: true, musik: 'eigene', lautstaerke: 0.5, film: 'raum',
 };
 
 const TAG = 86400000;

@@ -2,12 +2,33 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 export const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 export const TAGE_LANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
-// Animationen je Übung und Stufe. Nur zeigen, was wirklich zur Stufe passt.
-const FILME = { liegestuetz: { 1: 'liegestuetz-erhoeht' }, rudern: { 0: 'rudern' } };
-export const film = (id, stufe) => {
-  const f = FILME[id]?.[stufe];
-  return f ? `<video class="film" src="medien/${f}.mp4" poster="medien/${f}.jpg" muted loop playsinline autoplay aria-label="Animation der Übung"></video>` : '';
-};
+// Jede Übung und Stufe gibt es in zwei Darstellungen: „flach“ (Manim) und „raum“ (Blender), gleich lang und im selben Takt.
+export const ARTEN = [['flach', 'Einfach'], ['raum', 'Räumlich']];
+let art = 'raum';
+export const setzeArt = neu => { art = neu; };
+const quelle = (name, endung) => `medien/${art}/${name}.${endung}`;
+export const filmListe = uebungen => ARTEN.map(([a]) => a).sort(a => (a === art ? -1 : 1))
+  .flatMap(a => Object.entries(uebungen).flatMap(([id, u]) => u.stufen.flatMap((_, i) => ['mp4', 'jpg'].map(e => `medien/${a}/${id}-${i}.${e}`))));
+
+export function film(id, stufe, { wahl = true, andereSeite = false } = {}) {
+  const name = `${id}-${stufe}`;
+  return `<figure class="film${andereSeite ? ' andere-seite' : ''}">
+    <video data-film="${name}" src="${quelle(name, 'mp4')}" poster="${quelle(name, 'jpg')}" muted loop playsinline autoplay aria-label="Animation der Übung"></video>
+    ${wahl ? `<div class="filmart" role="group" aria-label="Darstellung der Animation">${ARTEN.map(([a, n]) => `<button data-filmart="${a}" aria-pressed="${a === art}">${n}</button>`).join('')}</div>` : ''}
+  </figure>`;
+}
+// Tauscht laufende Filme an derselben Stelle der Bewegung aus. Angehaltene bleiben angehalten.
+export function wechsleArt(neu) {
+  setzeArt(neu);
+  document.querySelectorAll('[data-filmart]').forEach(b => b.setAttribute('aria-pressed', b.dataset.filmart === art));
+  document.querySelectorAll('[data-film]').forEach(v => {
+    const stelle = v.currentTime, lief = !v.closest('.angehalten');       // nicht v.paused: Der alte Film lädt vielleicht noch
+    v.autoplay = lief;
+    v.poster = quelle(v.dataset.film, 'jpg'); v.src = quelle(v.dataset.film, 'mp4');
+    v.addEventListener('loadedmetadata', () => { v.currentTime = stelle; }, { once: true });
+    if (lief) v.play().catch(() => {});
+  });
+}
 
 const ZAHLWORT = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
 // „2 × 5 kg“ soll die Stimme als „zwei mal fünf Kilo“ sprechen.
