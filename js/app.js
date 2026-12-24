@@ -3,6 +3,7 @@ import * as P from './plan.js';
 import * as S from './speicher.js';
 import * as K from './kalender.js';
 import * as L from './laufplan.js';
+import * as W from './strecken.js';
 import { Ton } from './ton.js';
 import { starteAblauf } from './ablauf.js';
 import { diagramm, minikurve } from './diagramm.js';
@@ -100,14 +101,20 @@ function heute() {
 /* ---------- Laufen ---------- */
 
 const GEFUEHL = [['leicht', 'leicht'], ['gut', 'genau richtig'], ['zuviel', 'zu viel']];
-const kmText = km => `${L.alsKm(km)} km`;
+const kmText = km => `${L.alsKm(km)}\u00a0km`;
 const zeitText = min => (min < 60 ? `${min} min` : `${L.alsZeit(min)} h`);
 
 function laufHeute() {
   const p = laufplan(), heute = K.tagSchluessel(new Date());
   const l = p && L.abgleich(p.wochen[p.aktuell], z.laeufe).plan.find(x => x.tag === heute && x.art !== 'rennen');
-  return l && !l.gelaufen ? `<div class="hinweis"><p><b>Heute: ${L.TITEL[l.art]}, ${kmText(l.km)}</b><br>${L.beschreibung(l)}</p><button data-laufneu="${heute}">Lauf eintragen</button></div>` : '';
+  return l && !l.gelaufen ? `<div class="hinweis"><p><b>Heute: ${L.TITEL[l.art]}, ${kmText(l.km)}</b><br>${L.beschreibung(l)}</p>${streckenKnopf(l, wochenStrecken(p).get(l.tag))}<button data-laufneu="${heute}">Lauf eintragen</button></div>` : '';
 }
+// Vorschlag für jeden Lauf dieser Woche, nach Tag.
+function wochenStrecken(p) {
+  const l = p.wochen[p.aktuell].laeufe;
+  return new Map(z.strecken ? W.vorschlaege(z.strecken, l, p.aktuell, z.einstellungen.startort).map((s, i) => [l[i].tag, s]) : []);
+}
+const streckenKnopf = (l, s) => (s ? `<button class="strecke" data-strecke="${s.id}" data-km="${l.km}">Strecke: ${esc(s.name)}, ${kmText(s.km)}</button>` : '');
 
 function laufen() {
   const e = z.einstellungen, p = laufplan(), t = L.tempo(e);
@@ -117,6 +124,7 @@ function laufen() {
     ${p ? laufwoche(p, t) : laufplanFehlt()}
     <button class="haupt" data-laufneu="">Lauf eintragen</button>
     ${p ? wegBisZumRennen(p) : ''}
+    ${streckenBereich()}
     ${e.schulter ? '<h2>Schultern beim Laufen</h2><p>Lass die Schultern tief und die Hände locker, und schüttle die Arme alle paar Kilometer aus.</p><p class="hinweis warnung">Kommt der Schmerz vor allem bei Anstrengung und geht in Ruhe wieder weg, lass dein Herz ärztlich prüfen. Kommen Druck auf der Brust oder Atemnot dazu, ruf die 112.</p>' : ''}
     <h2>Deine Läufe</h2>
     ${laeufe.length ? `<ul class="plan">${laeufe.slice(0, 60).map(l => `<li><button data-lauf="${l.i}"><span><b>${tagText(`${l.datum}T12:00`)}</b><br>${zeitText(l.minuten)}, ${L.alsTempo(l.minuten * 60 / l.km)} pro km</span><span>${kmText(l.km)}</span></button></li>`).join('')}</ul>`
@@ -127,10 +135,10 @@ function laufplanFehlt() {
   return `<p>${d !== null && d < 0 ? 'Dein Halbmarathon ist vorbei. Für einen neuen Plan trägst du das nächste Datum ein.' : 'Mit dem Datum deines Halbmarathons und deinen Lauftagen macht dir die App einen Laufplan.'}</p><button data-tu="laufplan">Laufplan einrichten</button>`;
 }
 function laufwoche(p, t) {
-  const w = p.wochen[p.aktuell], a = L.abgleich(w, z.laeufe), heute = K.tagSchluessel(new Date());
+  const w = p.wochen[p.aktuell], a = L.abgleich(w, z.laeufe), touren = wochenStrecken(p), heute = K.tagSchluessel(new Date());
   const grund = w.zuviel ? 'Letzte Woche war dir ein Lauf zu viel. Deshalb ist diese Woche leichter.' : { leicht: 'Eine leichte Woche, damit sich dein Körper erholt.', kuerzer: 'Ab jetzt wird es weniger, damit du ausgeruht an den Start gehst.', rennen: 'Rennwoche: nur noch kurz bewegen, die letzten zwei Tage ist Pause.' }[w.art] ?? '';
   return `<p>${p.tage ? `Noch ${p.tage} ${p.tage === 1 ? 'Tag' : 'Tage'} bis zum Halbmarathon.` : 'Heute ist dein Halbmarathon. Viel Erfolg!'}${t ? ` Für ${L.alsZeit(z.einstellungen.zielzeit)} h läufst du im Schnitt ${L.alsTempo(t.ziel)} pro km.` : ''}${grund ? ` ${grund}` : ''}</p>
-    <ul class="plan laufwoche">${a.plan.map(l => `<li class="${l.gelaufen ? 'geschafft' : ''}"><button data-laufneu="${l.tag > heute ? '' : l.tag}"${l.gelaufen ? ' disabled' : ''}><span><b>${TAGE_LANG[P.wochentag(new Date(`${l.tag}T12:00`))]}: ${L.TITEL[l.art]}</b><br>${l.gelaufen ? `Geschafft: ${kmText(l.gelaufen.km)} in ${zeitText(l.gelaufen.minuten)}` : `${L.beschreibung(l)}${t && ['lang', 'locker'].includes(l.art) ? ` ${t.locker.map(L.alsTempo).join(' bis ')} pro km.` : ''}`}</span><span>${kmText(l.km)}</span></button></li>`).join('')}</ul>`;
+    <ul class="plan laufwoche">${a.plan.map(l => `<li class="${l.gelaufen ? 'geschafft' : ''}"><button data-laufneu="${l.tag > heute ? '' : l.tag}"${l.gelaufen ? ' disabled' : ''}><span><b>${TAGE_LANG[P.wochentag(new Date(`${l.tag}T12:00`))]}: ${L.TITEL[l.art]}</b><br>${l.gelaufen ? `Geschafft: ${kmText(l.gelaufen.km)} in ${zeitText(l.gelaufen.minuten)}` : `${L.beschreibung(l)}${t && ['lang', 'locker'].includes(l.art) ? ` ${t.locker.map(L.alsTempo).join(' bis ')} pro km.` : ''}`}</span><span>${kmText(l.km)}</span></button>${l.gelaufen ? '' : streckenKnopf(l, touren.get(l.tag))}</li>`).join('')}</ul>`;
 }
 // Balken je Woche: der längste Lauf. Vergangene Wochen zeigen, was wirklich gelaufen wurde.
 function wegBisZumRennen(p) {
@@ -143,6 +151,31 @@ function wegBisZumRennen(p) {
   return `<h2>Dein Weg zum Halbmarathon</h2><p>Der längste Lauf jeder Woche. Dunkel ist gelaufen, hell ist geplant.</p>
     <ol class="weg">${p.wochen.map(zeile).join('')}</ol>
     <p class="klein">Der Plan richtet sich nach deinen eingetragenen Läufen. Kein Lauf wird mehr als 10 % länger als der längste der letzten 30 Tage, denn größere Sprünge führen häufiger zu Verletzungen.</p>`;
+}
+
+function streckenBereich() {
+  if (!z.strecken) return '<h2>Strecken</h2><p>Mit einer Streckendatei schlägt dir die App zu jedem Lauf eine passende Runde mit Karte vor.</p><label class="knopf">Streckendatei einlesen<input type="file" accept="application/json,.json" data-tu="einlesen"></label>';
+  const orte = W.starts(z.strecken);
+  return `<h2>Strecken</h2>${orte.length > 1 ? auswahl('startort', 'Wo startest du?', [[null, 'egal'], ...orte.map(o => [o, esc(o)])], z.einstellungen.startort) : ''}<button data-tu="strecken">Alle ${z.strecken.strecken.length} Strecken ansehen</button>`;
+}
+const streckenListe = (s, km = '') => `<ul class="plan">${s.map(x => `<li><button data-strecke="${x.id}" data-km="${km}"><span><b>${esc(x.name)}</b><br>Start: ${esc(x.start)}</span><span>${kmText(x.km)}</span></button></li>`).join('')}</ul>`;
+function alleStrecken() {
+  leiste.hidden = true;
+  app.innerHTML = `<div class="seite"><button class="zurueck" data-seite="laufen">Zurück</button><h1 class="gross">Strecken</h1>
+    ${W.starts(z.strecken).map(o => `<h2>Start: ${esc(o)}</h2><ul class="plan">${z.strecken.strecken.filter(s => s.start === o).sort((a, b) => a.km - b.km).map(s => `<li><button data-strecke="${s.id}" data-km=""><span><b>${esc(s.name)}</b></span><span>${kmText(s.km)}</span></button></li>`).join('')}</ul>`).join('')}</div>`;
+  scrollTo(0, 0);
+}
+function strecke(id, km) {
+  const s = z.strecken.strecken.find(x => x.id === id), teile = W.rennteile(s), andere = km ? W.passende(z.strecken, km).filter(x => x.id !== id).slice(0, 5) : [];
+  leiste.hidden = true;
+  app.innerHTML = `<div class="seite"><button class="zurueck" ${km ? `data-seite="${seite}"` : 'data-tu="strecken"'}>Zurück</button>
+    <h1 class="gross">${esc(s.name)}</h1><p>${kmText(s.km)}${km ? `, geplant sind ${kmText(km)}` : ''}. Start: ${esc(s.start)}</p>
+    ${W.karte(z.strecken, s)}
+    <ol class="stationen">${s.stationen.map(o => `<li><span>${esc(o.name)}</span><b>${o.km ? kmText(o.km) : 'Start'}</b></li>`).join('')}</ol>
+    ${teile ? `<p>Vom Halbmarathon lernst du dabei Kilometer ${teile} kennen.</p>` : ''}
+    ${z.strecken.hinweis ? `<p class="klein">${esc(z.strecken.hinweis)}</p>` : ''}
+    ${andere.length ? `<h2>Andere Strecken für ${kmText(km)}</h2>${streckenListe(andere, km)}` : ''}</div>`;
+  scrollTo(0, 0);
 }
 
 let entwurf = null;
@@ -372,7 +405,7 @@ function verlauf() {
 /* ---------- Einstellungen ---------- */
 
 function auswahl(name, titel, werte, jetzt, hilfe = '') {
-  return `<fieldset><legend>${titel}</legend><div class="wahl${werte.length > 6 ? ' tage' : ''}">${werte.map(([w, n]) => `<button data-setze="${name}" data-wert='${JSON.stringify(w)}' aria-pressed="${Array.isArray(jetzt) ? jetzt.includes(w) : jetzt === w}">${n}</button>`).join('')}</div>${hilfe ? `<p>${hilfe}</p>` : ''}</fieldset>`;
+  return `<fieldset><legend>${titel}</legend><div class="wahl${werte.length > 6 ? ' tage' : ''}">${werte.map(([w, n]) => `<button data-setze="${name}" data-wert="${esc(JSON.stringify(w))}" aria-pressed="${Array.isArray(jetzt) ? jetzt.includes(w) : jetzt === w}">${n}</button>`).join('')}</div>${hilfe ? `<p>${hilfe}</p>` : ''}</fieldset>`;
 }
 function formular() {
   const e = z.einstellungen;
@@ -429,6 +462,7 @@ document.addEventListener('click', ev => {
   if (document.body.classList.contains('im-training')) return;
   if (d.seite) return zeige(d.seite);
   if (d.uebung) return uebung(d.uebung);
+  if (d.strecke) return strecke(d.strecke, Number(d.km) || 0);
   if ('laufneu' in d) return laufFormular(null, d.laufneu);
   if (d.lauf) return laufFormular(Number(d.lauf));
   if (d.gefuehl) { entwurf.gefuehl = d.gefuehl; return app.querySelectorAll('[data-gefuehl]').forEach(b => b.setAttribute('aria-pressed', b === k)); }
@@ -452,8 +486,8 @@ document.addEventListener('click', ev => {
     if (d.setze === 'langerLauf' && w !== null && !e.lauftage.includes(w)) e.lauftage = [...e.lauftage, w].sort();
     if (d.setze === 'lauftage' && !e.lauftage.includes(e.langerLauf)) e.langerLauf = null;
     sichern();
-    const y = scrollY, sel = `[data-setze="${d.setze}"][data-wert='${d.wert}']`;
-    if (z.eingerichtet) zeige('einstellungen', false); else einrichten();
+    const y = scrollY, sel = `[data-setze="${d.setze}"][data-wert="${CSS.escape(d.wert)}"]`;
+    if (z.eingerichtet) zeige(d.setze === 'startort' ? 'laufen' : 'einstellungen', false); else einrichten();
     scrollTo(0, y); document.querySelector(sel)?.focus({ preventScroll: true });
     return;
   }
@@ -461,6 +495,7 @@ document.addEventListener('click', ev => {
     case 'vorbereiten': return vorbereiten();
     case 'zurueck': return zeige('heute');
     case 'laufplan': zeige('einstellungen'); document.querySelector('[data-setze=lauftage]').scrollIntoView({ block: 'center' }); return;
+    case 'strecken': return alleStrecken();
     case 'lauf-speichern': return speichereLauf();
     case 'lauf-loeschen': if (confirm('Diesen Lauf löschen?')) { z.laeufe.splice(entwurf.index, 1); sichern(); zeige('laufen'); } return;
     case 'kalender': return kalenderAnsicht();
@@ -509,9 +544,13 @@ document.addEventListener('change', async ev => {
   if (d.tu === 'kurz') { kurz = ev.target.checked; zeige('heute', false); }
   if (d.tu === 'einlesen' && ev.target.files[0]) {
     try {
-      const neu = S.liesEin(await ev.target.files[0].text());
-      if (confirm(`Sicherung mit ${neu.verlauf.length} Trainings und ${neu.laeufe.length} Läufen einlesen? Der jetzige Stand auf diesem Gerät wird ersetzt.`)) { z = neu; z.eingerichtet = true; sichern(); zeige('verlauf'); }
-    } catch { alert('Diese Datei ist keine Sicherung von Turnstunde. Wähle eine Datei, die mit „turnstunde-“ beginnt.'); }
+      const inhalt = await ev.target.files[0].text(), touren = W.pruefeStrecken(JSON.parse(inhalt));
+      if (touren) {
+        z.strecken = touren; sichern(); meldung = `${touren.strecken.length} Strecken sind eingelesen.`; return zeige('laufen');
+      }
+      const neu = S.liesEin(inhalt);
+      if (confirm(`Sicherung mit ${neu.verlauf.length} Trainings und ${neu.laeufe.length} Läufen einlesen? Der jetzige Stand auf diesem Gerät wird ersetzt.`)) { neu.strecken ??= z.strecken; z = neu; z.eingerichtet = true; sichern(); zeige('verlauf'); }
+    } catch { alert('Diese Datei passt nicht zu Turnstunde. Wähle eine Datei, die mit „turnstunde-“ beginnt.'); }
     ev.target.value = '';
   }
 });

@@ -80,6 +80,28 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .weg i { height: 12px; border-radius: 0 4px 4px 0; background: #86a2c9; }
 .weg .war i { background: var(--matte); }
 .weg b { font-variant-numeric: tabular-nums; }
+.plan .strecke, .hinweis .strecke { display: block; width: auto; font-size: 15px; font-weight: 600; text-align: left; color: var(--matte); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; min-height: 44px; padding: 4px 0 10px; margin: -6px 0 0; }
+.hinweis .strecke { margin: 0; padding-bottom: 0; }
+.plan .strecke:last-child { font: 600 15px/1.35 var(--schrift); white-space: normal; }
+.karte { margin: 0; display: grid; gap: 6px; }
+.karte svg { display: block; width: 100%; height: auto; background: var(--feld); border-radius: 6px; }
+.karte .wasser { fill: #bcd3e6; fill-rule: evenodd; }
+.karte polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.karte .rennen { stroke: var(--linie); }
+.karte .lauf { stroke: var(--matte); }
+.karte text { font-family: var(--schrift); font-weight: 600; fill: var(--tinte); }
+.karte text.ort { paint-order: stroke; stroke: var(--feld); stroke-linejoin: round; }
+.karte circle.ort { fill: var(--tinte); }
+.karte circle.marke { fill: #fff; stroke: var(--matte); }
+.karte .start { fill: var(--rot); stroke: #fff; }
+.karte figcaption { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; color: var(--leise); }
+.karte .gelb::before, .karte .rot::before { content: ""; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.karte .gelb::before { width: 22px; height: 7px; border-radius: 4px; background: var(--linie); }
+.karte .rot::before { width: 11px; height: 11px; border-radius: 50%; background: var(--rot); }
+.stationen { display: grid; }
+.stationen li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }
+.stationen li + li { border-top: 1px solid #b7c2c4; }
+.stationen b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .klein { font-size: 15px; color: var(--leise); }
 .buehne .klein { color: inherit; }
 .diagramm { margin: 0; display: grid; gap: 4px; }

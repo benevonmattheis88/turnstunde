@@ -1,9 +1,10 @@
 // Alles bleibt auf dem Gerät: ein JSON-Eintrag im Browserspeicher, dazu Sichern und Einlesen als Datei.
 import { STANDARD } from './plan.js';
 import { UEBUNGEN, ERSATZ } from './uebungen.js';
+import { pruefeStrecken } from './strecken.js';
 
 const SCHLUESSEL = 'turnstunde.v1';
-const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], laeufe: [], beschwerden: [], laufend: null, kalenderBis: null, gesichert: null, spaeter: null });
+const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], laeufe: [], beschwerden: [], strecken: null, laufend: null, kalenderBis: null, gesichert: null, spaeter: null });
 
 const zahl = (x, a, b, sonst) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : sonst);
 const wahl = (x, liste, sonst) => (liste.includes(x) ? x : sonst);
@@ -38,6 +39,8 @@ export function pruefe(roh) {
   z.einstellungen.rennen = tagText(e.rennen); z.einstellungen.laufStart = tagText(e.laufStart);
   z.einstellungen.zielzeit = Number.isFinite(e.zielzeit) ? Math.round(zahl(e.zielzeit, 80, 240)) : null;
   z.einstellungen.laengster = Number.isFinite(e.laengster) ? zahl(e.laengster, 1, 60) : null;
+  z.strecken = pruefeStrecken(roh.strecken);
+  z.einstellungen.startort = z.strecken?.strecken.some(s => s.start === e.startort) ? e.startort : null;
   z.einstellungen.tausch = Object.fromEntries(Object.entries(e.tausch || {}).filter(([von, zu]) => Object.hasOwn(ERSATZ, von) && ERSATZ[von].includes(zu)));
   z.kalenderBis = tagText(roh.kalenderBis);
   z.gesichert = datum(roh.gesichert); z.spaeter = datum(roh.spaeter);
