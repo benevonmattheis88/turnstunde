@@ -62,6 +62,14 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .reihe > * { flex: 1; text-align: center; }
 .knopf { display: grid; place-items: center; position: relative; }
 .knopf input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.uhrzeit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.uhrzeit + .uhrzeit { border-top: 1px solid #b7c2c4; }
+.uhrzeit input { font: inherit; font-weight: 600; color: var(--tinte); background: var(--feld); border: 1.5px solid var(--tinte); border-radius: 6px; min-height: 44px; min-width: 104px; padding: 4px 10px; text-align: center; }
+.termine li { display: grid; grid-template-columns: 6.6em 1fr auto; gap: 10px; padding: 11px 0; }
+.termine li + li { border-top: 1px solid #b7c2c4; }
+#hilfe { margin-top: 14px; }
+a.knopf { text-decoration: none; text-align: center; }
+a.knopf.haupt { color: #fff; }
 .weh { border-color: var(--rot); color: var(--rot); }
 .seite .weh[aria-pressed=true], .halle .weh[aria-pressed=true] { background: var(--rot); border-color: var(--rot); color: #fff; }
 

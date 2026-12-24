@@ -1,9 +1,9 @@
 // Hält die App auf dem iPhone verfügbar, auch ohne Netz. VERSION bei jeder Änderung hochzählen.
-const VERSION = 'turnstunde-2';
+const VERSION = 'turnstunde-3';
 // Filme liegen getrennt und bleiben bei neuen App-Fassungen erhalten. Nur hochzählen, wenn sie neu gerendert wurden.
 const FILME = 'turnstunde-filme-1';
-const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/ablauf.js', 'js/html.js', 'js/plan.js', 'js/speicher.js', 'js/ton.js', 'js/uebungen.js',
+const DATEIEN = ['./', 'index.html', 'kalender.html', 'manifest.webmanifest', 'css/app.css',
+  'js/app.js', 'js/ablauf.js', 'js/html.js', 'js/kalender.js', 'js/kalenderseite.js', 'js/plan.js', 'js/speicher.js', 'js/ton.js', 'js/uebungen.js',
   'medien/icon-180.png', 'medien/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil(

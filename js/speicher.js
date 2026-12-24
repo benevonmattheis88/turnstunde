@@ -3,10 +3,12 @@ import { STANDARD } from './plan.js';
 import { UEBUNGEN } from './uebungen.js';
 
 const SCHLUESSEL = 'turnstunde.v1';
-const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], beschwerden: [], laufend: null });
+const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], beschwerden: [], laufend: null, kalenderBis: null });
 
 const zahl = (x, a, b, sonst) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : sonst);
 const wahl = (x, liste, sonst) => (liste.includes(x) ? x : sonst);
+const uhrzeit = (x, sonst) => (typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : sonst);
+const tagText = x => (typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) ? x : null);
 const datum = x => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? new Date(x).toISOString() : null);
 
 // Nimmt nur an, was die App kennt. So kann eine kaputte oder fremde Datei nichts durcheinanderbringen.
@@ -26,7 +28,14 @@ export function pruefe(roh) {
     musik: wahl(e.musik, ['eigene', 'andere', 'aus'], STANDARD.musik),
     lautstaerke: zahl(e.lautstaerke, 0, 1, STANDARD.lautstaerke),
     film: wahl(e.film, ['flach', 'raum'], STANDARD.film),
+    krafttage: null, kalender: e.kalender !== false,
+    kraftZeit: uhrzeit(e.kraftZeit, STANDARD.kraftZeit), laufZeit: uhrzeit(e.laufZeit, STANDARD.laufZeit), langZeit: uhrzeit(e.langZeit, STANDARD.langZeit),
+    laufMinuten: wahl(e.laufMinuten, [30, 45, 60, 75], STANDARD.laufMinuten), langMinuten: wahl(e.langMinuten, [60, 90, 120, 150], STANDARD.langMinuten),
+    erinnerung: wahl(e.erinnerung, [15, 30, 60, 120, null], STANDARD.erinnerung),
   };
+  const tage = Array.isArray(e.krafttage) ? [0, 1, 2, 3, 4, 5, 6].filter(t => e.krafttage.includes(t)) : [];
+  if (tage.length === z.einstellungen.proWoche) z.einstellungen.krafttage = tage;
+  z.kalenderBis = tagText(roh.kalenderBis);
   for (const [id, s] of Object.entries(roh.staende || {})) {
     const u = Object.hasOwn(UEBUNGEN, id) && UEBUNGEN[id];
     if (!u || !s) continue;

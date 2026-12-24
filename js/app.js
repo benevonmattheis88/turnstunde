@@ -1,6 +1,7 @@
 import { UEBUNGEN } from './uebungen.js';
 import * as P from './plan.js';
 import * as S from './speicher.js';
+import * as K from './kalender.js';
 import { Ton } from './ton.js';
 import { starteAblauf } from './ablauf.js';
 import { esc, film, filmListe, setzeArt, wechsleArt, ARTEN, TAGE, TAGE_LANG } from './html.js';
@@ -28,7 +29,7 @@ const training = () => P.baueTraining({ einstellungen: z.einstellungen, staende:
 function wochenleiste() {
   const e = z.einstellungen, jetzt = new Date();
   const erledigt = P.inDieserWoche(z.verlauf, jetzt).map(v => P.wochentag(new Date(v.datum)));
-  const plan = P.vorschlagTage(e);
+  const plan = P.krafttage(e);
   return `<ol class="woche">${TAGE.map((t, i) => {
     const lauf = e.langerLauf === i ? 'Langer Lauf' : e.lauftage.includes(i) ? 'Lauf' : '';
     const kraft = erledigt.includes(i) ? 'Geschafft' : plan.includes(i) ? 'Kraft' : '';
@@ -46,10 +47,43 @@ function heute() {
     <h1 class="gross">Training ${t.typ}<br>${Math.round(t.dauer / 60)} Minuten</h1>
     <p>${n >= e.proWoche ? 'Dein Wochenziel ist geschafft. Ein weiteres Training ist möglich, aber nicht nötig.' : `${n} von ${e.proWoche} Trainings diese Woche geschafft.`}</p>
     ${wochenleiste()}
+    ${kalenderHinweis()}
     ${z.laufend ? '<div class="hinweis"><p>Ein Training ist noch offen.</p><button data-tu="fortsetzen">Fortsetzen</button> <button data-tu="verwerfen">Verwerfen</button></div>' : ''}
     ${e.minuten > 10 ? `<label class="schalter"><input type="checkbox" data-tu="kurz"${kurz ? ' checked' : ''}> Heute nur 10 Minuten</label>` : ''}
     <ul class="plan">${t.uebungen.map(zeile).join('')}</ul>
     <div class="unten"><button class="haupt" data-tu="vorbereiten">Training starten</button></div>`;
+}
+
+/* ---------- Kalender ---------- */
+
+const langerTag = s => new Date(`${s}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+const naechsteWoche = () => K.woche(z.einstellungen, P.krafttage(z.einstellungen), new Date(), z.kalenderBis);
+
+// Erinnert erst wieder, wenn der letzte eingetragene Tag da ist.
+function kalenderHinweis() {
+  if (!z.einstellungen.kalender || (z.kalenderBis && z.kalenderBis > K.tagSchluessel(new Date()))) return '';
+  return `<div class="hinweis"><p>${z.kalenderBis === K.tagSchluessel(new Date()) ? 'Heute endet die Woche in deinem Kalender.' : 'Für die nächsten sieben Tage steht noch nichts in deinem Kalender.'}</p><button data-tu="kalender">Woche in den Kalender</button></div>`;
+}
+function kalenderAnsicht() {
+  leiste.hidden = true;
+  const { ab, bis, termine } = naechsteWoche(), e = z.einstellungen, doppelt = K.ueberschneidungen(termine);
+  const adresse = `${new URL('kalender.html', location.href)}#${K.packe(termine, e.erinnerung)}`;
+  // In der App vom Home-Bildschirm nimmt der iPhone-Kalender keine Dateien an, in Safari schon.
+  const ziel = navigator.standalone ? `x-safari-${adresse}` : adresse;
+  app.innerHTML = `<div class="seite"><button class="zurueck" data-seite="${seite}">Zurück</button>
+    <h1 class="gross">Deine Woche</h1>
+    <p>${langerTag(ab)} bis ${langerTag(bis)}. ${e.erinnerung === null ? 'Ohne Erinnerung.' : `Erinnerung ${e.erinnerung < 60 ? `${e.erinnerung} Minuten` : e.erinnerung === 60 ? 'eine Stunde' : 'zwei Stunden'} vorher.`}</p>
+    ${K.liste(termine)}
+    ${doppelt.length ? `<p class="hinweis warnung">Am ${doppelt[0].start.toLocaleDateString('de-DE', { weekday: 'long' })} überschneiden sich zwei Trainings. Ändere in den Einstellungen Tag oder Uhrzeit.</p>` : ''}
+    <a class="knopf haupt" id="nachSafari" href="${esc(ziel)}"${navigator.standalone ? '' : ' target="_blank" rel="noopener"'}>Weiter in Safari</a>
+    <p>Tippe dort auf „In den Kalender“ und dann auf „Alle hinzufügen“. Komm danach hierher zurück.</p>
+    <div class="hinweis" id="geklappt" hidden><p><b>Stehen die Termine jetzt im Kalender?</b></p>
+      <button data-tu="kalender-ja" data-bis="${bis}">Ja</button> <button data-tu="kalender-nein">Nein</button>
+      <div id="hilfe" hidden><p>Kopiere den Link und füge ihn in Safari oben in die Adresszeile ein. Geh dort weiter wie beschrieben.</p><button data-tu="kopieren" data-link="${esc(adresse)}">Link kopieren</button></div></div>
+    <button data-seite="einstellungen">Tage und Uhrzeiten ändern</button>
+    ${z.kalenderBis && z.kalenderBis >= K.tagSchluessel(new Date()) ? `<button data-tu="kalender-neu">Eingetragene Woche neu anlegen</button><p>Bis ${langerTag(z.kalenderBis)} stehen schon Termine im Kalender. Hast du Tage oder Zeiten geändert, lösche dort zuerst die alten.</p>` : ''}</div>`;
+  scrollTo(0, 0);
+  document.getElementById('nachSafari').addEventListener('click', () => { document.getElementById('geklappt').hidden = false; });
 }
 
 function vorbereiten() {
@@ -171,9 +205,21 @@ function formular() {
     ${auswahl('proWoche', 'Krafttrainings pro Woche', [1, 2, 3].map(n => [n, n]), e.proWoche)}
     ${auswahl('minuten', 'Dauer', [10, 15, 20, 30].map(n => [n, `${n} min`]), e.minuten)}
     ${auswahl('lauftage', 'An welchen Tagen läufst du?', TAGE.map((t, i) => [i, t]), e.lauftage)}
-    ${auswahl('langerLauf', 'Wann ist der lange Lauf?', [...TAGE.map((t, i) => [i, t]), [null, 'keiner']], e.langerLauf, `Vorschlag für Krafttraining: ${liste(P.vorschlagTage(e).map(t => TAGE_LANG[t]))}.`)}
+    ${auswahl('langerLauf', 'Wann ist der lange Lauf?', [...TAGE.map((t, i) => [i, t]), [null, 'keiner']], e.langerLauf)}
+    ${auswahl('krafttage', 'An welchen Tagen machst du Krafttraining?', TAGE.map((t, i) => [i, t]), P.krafttage(e), `Vorschlag, passend zu deinen Läufen: ${liste(P.vorschlagTage({ ...e, proWoche: P.krafttage(e).length }).map(t => TAGE_LANG[t]))}. Höchstens drei Tage.`)}
     ${auswahl('beine', 'Beinübungen', [['aus', 'keine'], ['wenig', 'einmal pro Woche'], ['normal', 'jedes Mal']], e.beine, 'Am Tag vor, während und nach dem langen Lauf fallen sie immer weg.')}
-    ${auswahl('schulter', 'Schwerpunkt Schulter und Nacken', [[true, 'ja'], [false, 'nein']], e.schulter, 'Mehr Übungen für oberen Rücken, Nacken und tiefe Schultermuskeln, nichts über Kopf. Bei Taubheit, Kribbeln, Kraftverlust, nach einem Unfall oder bei starken Schmerzen in Ruhe zuerst zum Arzt.')}`;
+    ${auswahl('schulter', 'Schwerpunkt Schulter und Nacken', [[true, 'ja'], [false, 'nein']], e.schulter, 'Mehr Übungen für oberen Rücken, Nacken und tiefe Schultermuskeln, nichts über Kopf. Bei Taubheit, Kribbeln, Kraftverlust, nach einem Unfall oder bei starken Schmerzen in Ruhe zuerst zum Arzt.')}
+    ${terminFelder()}`;
+}
+function terminFelder() {
+  const e = z.einstellungen;
+  const uhr = (name, titel) => `<label class="uhrzeit"><span>${titel}</span><input type="time" data-zeit="${name}" value="${e[name]}" required></label>`;
+  const kurzeLaeufe = e.lauftage.some(t => t !== e.langerLauf);
+  return `${auswahl('kalender', 'Termine mit Erinnerung im Kalender', [[true, 'ja'], [false, 'nein']], e.kalender, 'Die App bereitet immer eine Woche vor. Du bestätigst sie einmal im iPhone-Kalender.')}
+    ${e.kalender ? `<div class="zeiten"><h2>Uhrzeiten</h2>${uhr('kraftZeit', 'Krafttraining')}${kurzeLaeufe ? uhr('laufZeit', 'Lauftraining') : ''}${e.langerLauf !== null ? uhr('langZeit', 'Langer Lauf') : ''}</div>
+    ${kurzeLaeufe ? auswahl('laufMinuten', 'Wie lange dauert ein Lauftraining?', [30, 45, 60, 75].map(n => [n, `${n} min`]), e.laufMinuten) : ''}
+    ${e.langerLauf !== null ? auswahl('langMinuten', 'Wie lange dauert der lange Lauf?', [60, 90, 120, 150].map(n => [n, `${n} min`]), e.langMinuten) : ''}
+    ${auswahl('erinnerung', 'Wann soll dich der Kalender erinnern?', [[15, '15 min vorher'], [30, '30 min vorher'], [60, '1 Stunde vorher'], [120, '2 Stunden vorher'], [null, 'gar nicht']], e.erinnerung)}` : ''}`;
 }
 function einstellungen() {
   const e = z.einstellungen;
@@ -181,6 +227,7 @@ function einstellungen() {
     ${auswahl('stimme', 'Stimme', [[true, 'an'], [false, 'nur Töne']], e.stimme)}
     ${auswahl('musik', 'Musik', [['eigene', 'aus der App'], ['andere', 'meine eigene läuft'], ['aus', 'keine']], e.musik, 'Mit „meine eigene läuft“ soll zum Beispiel Spotify weiterspielen.')}
     ${e.musik === 'eigene' ? auswahl('lautstaerke', 'Lautstärke der Musik', [[0.25, 'leise'], [0.5, 'mittel'], [0.9, 'laut']], e.lautstaerke) : ''}
+    ${e.kalender ? '<button data-tu="kalender">Woche in den Kalender</button>' : ''}
     <button data-tu="probe">Stimme und Musik anhören</button>
     ${auswahl('film', 'Animationen', ARTEN.map(([a, n]) => [a, n.toLowerCase()]), e.film, 'Beide zeigen dieselbe Bewegung. Du kannst auch direkt unter jeder Animation umschalten.')}
     <h2>Deine Daten</h2><p>Alles liegt nur auf diesem Gerät. Sichere es ab und zu als Datei.</p>
@@ -211,7 +258,12 @@ document.addEventListener('click', ev => {
   }
   if (d.setze) {
     const w = JSON.parse(d.wert), e = z.einstellungen;
-    if (d.setze === 'lauftage') e.lauftage = e.lauftage.includes(w) ? e.lauftage.filter(x => x !== w) : [...e.lauftage, w].sort();
+    if (d.setze === 'krafttage') {
+      const tage = P.krafttage(e), neu = tage.includes(w) ? tage.filter(x => x !== w) : [...tage, w].sort();
+      if (neu.length < 1 || neu.length > 3) return;
+      e.krafttage = neu; e.proWoche = neu.length;
+    } else if (d.setze === 'proWoche') { e.proWoche = w; e.krafttage = null; }
+    else if (d.setze === 'lauftage') e.lauftage = e.lauftage.includes(w) ? e.lauftage.filter(x => x !== w) : [...e.lauftage, w].sort();
     else e[d.setze] = w;
     if (d.setze === 'langerLauf' && w !== null && !e.lauftage.includes(w)) e.lauftage = [...e.lauftage, w].sort();
     if (d.setze === 'lauftage' && !e.lauftage.includes(e.langerLauf)) e.langerLauf = null;
@@ -224,10 +276,15 @@ document.addEventListener('click', ev => {
   switch (d.tu) {
     case 'vorbereiten': return vorbereiten();
     case 'zurueck': return zeige('heute');
+    case 'kalender': return kalenderAnsicht();
+    case 'kalender-ja': z.kalenderBis = d.bis; sichern(); return zeige('heute');
+    case 'kalender-neu': z.kalenderBis = null; sichern(); return kalenderAnsicht();
+    case 'kalender-nein': document.getElementById('hilfe').hidden = false; return;
+    case 'kopieren': navigator.clipboard.writeText(d.link).then(() => { k.textContent = 'Kopiert'; }, () => prompt('Diesen Link kopieren:', d.link)); return;
     case 'los': return los();
     case 'fortsetzen': return los(z.laufend);
     case 'verwerfen': z.laufend = null; sichern(); return zeige('heute');
-    case 'eingerichtet': z.eingerichtet = true; sichern(); navigator.storage?.persist?.(); return zeige('heute');
+    case 'eingerichtet': z.eingerichtet = true; sichern(); navigator.storage?.persist?.(); zeige('heute'); return z.einstellungen.kalender ? kalenderAnsicht() : undefined;
     case 'ausgeben': return S.gibAus(z);
     case 'loeschen': if (confirm('Alle Trainings und Einstellungen auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.')) { z = S.pruefe(null); sichern(); einrichten(); } return;
     case 'probe':
@@ -239,6 +296,11 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('change', async ev => {
   const d = ev.target.dataset;
+  if (d.zeit) {
+    // Nur merken, nicht neu zeichnen: Sonst schließt sich das Uhrzeitrad auf dem iPhone.
+    if (/^\d\d:\d\d$/.test(ev.target.value)) { z.einstellungen[d.zeit] = ev.target.value; sichern(); } else ev.target.value = z.einstellungen[d.zeit];
+    return;
+  }
   if (d.tu === 'kurz') { kurz = ev.target.checked; zeige('heute', false); }
   if (d.tu === 'einlesen' && ev.target.files[0]) {
     try {
