@@ -15,7 +15,7 @@ export function pruefeStrecken(roh) {
   const strecken = roh.strecken.slice(0, 200)
     .filter(s => /^[a-z0-9-]{1,60}$/.test(s?.id) && text(s.name, 80) && text(s.start, 60) && zahl(s.km) && s.km >= 0.5 && s.km <= 100 && linie(s.linie))
     .map(s => ({
-      id: s.id, name: text(s.name, 80), start: text(s.start, 60), km: eins(s.km), linie: s.linie, anteil: anteil(s.anteil), ufer: anteil(s.ufer),
+      id: s.id, name: text(s.name, 80), start: text(s.start, 60), zusatz: text(s.zusatz, 40), km: eins(s.km), linie: s.linie, anteil: anteil(s.anteil), ufer: anteil(s.ufer),
       rennkm: (Array.isArray(s.rennkm) ? s.rennkm : []).filter(r => zahl(r?.[0]) && zahl(r?.[1])).map(r => [eins(r[0]), eins(r[1])]),
       stationen: (Array.isArray(s.stationen) ? s.stationen : []).filter(o => text(o?.name, 80) && zahl(o.km)).map(o => ({ name: text(o.name, 80), km: eins(o.km) })),
     }));
@@ -26,6 +26,8 @@ export function pruefeStrecken(roh) {
     orte: (Array.isArray(roh.orte) ? roh.orte : []).filter(o => text(o?.name, 40) && zahl(o.x) && zahl(o.y)).map(o => ({ name: text(o.name, 40), x: o.x, y: o.y, gebiet: o.gebiet === true })),
   };
 }
+// Freier Vermerk aus der Datei, zum Beispiel mit wem man läuft. Am Startort steht er, wenn ihn dort eine Strecke trägt.
+export const zusatzAb = (d, start) => d.strecken.find(s => s.start === start && s.zusatz)?.zusatz ?? null;
 export const starts = d => [...new Set(d.strecken.map(s => s.start))].sort((a, b) => a.localeCompare(b, 'de'));
 
 // Beste zuerst: Die Länge zählt am meisten, dann der Anteil am Wasser und auf der Rennstrecke. Zu lang ist schlechter als zu kurz.

@@ -114,7 +114,7 @@ function wochenStrecken(p) {
   const l = p.wochen[p.aktuell].laeufe;
   return new Map(z.strecken ? W.vorschlaege(z.strecken, l, p.aktuell, z.einstellungen.startort).map((s, i) => [l[i].tag, s]) : []);
 }
-const streckenKnopf = (l, s) => (s ? `<button class="strecke" data-strecke="${s.id}" data-km="${l.km}">Strecke: ${esc(s.name)}, ${kmText(s.km)}</button>` : '');
+const streckenKnopf = (l, s) => (s ? `<button class="strecke" data-strecke="${s.id}" data-km="${l.km}">Strecke: ${esc(s.name)}, ${kmText(s.km)}${s.zusatz ? ` (${esc(s.zusatz)})` : ''}</button>` : '');
 
 function laufen() {
   const e = z.einstellungen, p = laufplan(), t = L.tempo(e);
@@ -156,20 +156,20 @@ function wegBisZumRennen(p) {
 function streckenBereich() {
   if (!z.strecken) return '<h2>Strecken</h2><p>Mit einer Streckendatei schlägt dir die App zu jedem Lauf eine passende Runde mit Karte vor.</p><label class="knopf">Streckendatei einlesen<input type="file" accept="application/json,.json" data-tu="einlesen"></label>';
   const orte = W.starts(z.strecken);
-  return `<h2>Strecken</h2>${orte.length > 1 ? auswahl('startort', 'Wo startest du?', [[null, 'egal'], ...orte.map(o => [o, esc(o)])], z.einstellungen.startort) : ''}<button data-tu="strecken">Alle ${z.strecken.strecken.length} Strecken ansehen</button>`;
+  return `<h2>Strecken</h2>${orte.length > 1 ? auswahl('startort', 'Wo startest du?', [[null, 'egal'], ...orte.map(o => [o, esc(o) + (W.zusatzAb(z.strecken, o) ? ` (${esc(W.zusatzAb(z.strecken, o))})` : '')])], z.einstellungen.startort) : ''}<button data-tu="strecken">Alle ${z.strecken.strecken.length} Strecken ansehen</button>`;
 }
-const streckenListe = (s, km = '') => `<ul class="plan">${s.map(x => `<li><button data-strecke="${x.id}" data-km="${km}"><span><b>${esc(x.name)}</b><br>Start: ${esc(x.start)}</span><span>${kmText(x.km)}</span></button></li>`).join('')}</ul>`;
+const streckenListe = (s, km = '') => `<ul class="plan">${s.map(x => `<li><button data-strecke="${x.id}" data-km="${km}"><span><b>${esc(x.name)}</b><br>Start: ${esc(x.start)}${x.zusatz ? `, ${esc(x.zusatz)}` : ''}</span><span>${kmText(x.km)}</span></button></li>`).join('')}</ul>`;
 function alleStrecken() {
   leiste.hidden = true;
   app.innerHTML = `<div class="seite"><button class="zurueck" data-seite="laufen">Zurück</button><h1 class="gross">Strecken</h1>
-    ${W.starts(z.strecken).map(o => `<h2>Start: ${esc(o)}</h2><ul class="plan">${z.strecken.strecken.filter(s => s.start === o).sort((a, b) => a.km - b.km).map(s => `<li><button data-strecke="${s.id}" data-km=""><span><b>${esc(s.name)}</b></span><span>${kmText(s.km)}</span></button></li>`).join('')}</ul>`).join('')}</div>`;
+    ${W.starts(z.strecken).map(o => `<h2>Start: ${esc(o)}</h2><ul class="plan">${z.strecken.strecken.filter(s => s.start === o).sort((a, b) => a.km - b.km).map(s => `<li><button data-strecke="${s.id}" data-km=""><span><b>${esc(s.name)}</b>${s.zusatz ? `<br>${esc(s.zusatz)}` : ''}</span><span>${kmText(s.km)}</span></button></li>`).join('')}</ul>`).join('')}</div>`;
   scrollTo(0, 0);
 }
 function strecke(id, km) {
   const s = z.strecken.strecken.find(x => x.id === id), teile = W.rennteile(s), andere = km ? W.passende(z.strecken, km).filter(x => x.id !== id).slice(0, 5) : [];
   leiste.hidden = true;
   app.innerHTML = `<div class="seite"><button class="zurueck" ${km ? `data-seite="${seite}"` : 'data-tu="strecken"'}>Zurück</button>
-    <h1 class="gross">${esc(s.name)}</h1><p>${kmText(s.km)}${km ? `, geplant sind ${kmText(km)}` : ''}. Start: ${esc(s.start)}</p>
+    <h1 class="gross">${esc(s.name)}</h1><p>${kmText(s.km)}${km ? `, geplant sind ${kmText(km)}` : ''}. Start: ${esc(s.stationen[0]?.name ?? s.start)}</p>${s.zusatz ? `<p><b>${esc(s.zusatz[0].toUpperCase() + s.zusatz.slice(1))}</b></p>` : ''}
     ${W.karte(z.strecken, s)}
     <ol class="stationen">${s.stationen.map(o => `<li><span>${esc(o.name)}</span><b>${o.km ? kmText(o.km) : 'Start'}</b></li>`).join('')}</ol>
     ${s.ufer >= 0.1 ? `<p>Davon führen ${kmText(Math.round(s.km * s.ufer * 10) / 10)} direkt am Wasser entlang.</p>` : ''}

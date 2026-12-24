@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeStrecken, passende, vorschlaege, rennteile, kilometer, karte, starts } from '../js/strecken.js';
+import { pruefeStrecken, zusatzAb, passende, vorschlaege, rennteile, kilometer, karte, starts } from '../js/strecken.js';
 import { pruefe } from '../js/speicher.js';
 
 // Erfundene Strecken in einem Ort, den es nicht gibt.
@@ -19,6 +19,11 @@ test('Eingeschleustes HTML wird nur als Text gezeigt', () => {
   const d = pruefeStrecken({ ...datei(s('a', 5, { name: '<img src=x onerror=alert(1)>', start: '"><b>' })), quelle: '<i>', orte: [{ name: '<u>Ort', x: 1200, y: 0 }], wasser: [['0,0" onload="x']] });
   const h = karte(d, d.strecken[0]);
   assert.ok(!/<img|<b>|<i>|<u>|onload="x/.test(h)); assert.equal(d.wasser.length, 0);
+});
+test('Der Vermerk zu einer Strecke bleibt erhalten', () => {
+  const d = pruefeStrecken(datei(s('a', 5), s('b', 6, { start: 'Turm', zusatz: 'mit Hund' }), s('c', 7, { zusatz: 7 })));
+  assert.deepEqual(d.strecken.map(x => x.zusatz), [null, 'mit Hund', null]);
+  assert.equal(zusatzAb(d, 'Turm'), 'mit Hund'); assert.equal(zusatzAb(d, 'Mühle'), null);
 });
 test('Vorgeschlagen wird, was zur geplanten Länge passt', () => {
   const d = pruefeStrecken(datei(s('a', 5), s('b', 7), s('c', 7.4), s('d', 11, { start: 'Turm' }), s('e', 10.8), s('f', 14)));
