@@ -6,6 +6,7 @@ const LINIE = /^-?\d{1,6},-?\d{1,6}( -?\d{1,6},-?\d{1,6})+$/;
 const text = (x, n) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, n) : null);
 const linie = x => (typeof x === 'string' && x.length < 40000 && LINIE.test(x) ? x : null);
 const zahl = x => Number.isFinite(x);
+const anteil = x => (zahl(x) ? Math.min(1, Math.max(0, x)) : 0);
 const eins = km => Math.round(km * 10) / 10;
 
 // Nimmt nur an, was gezeichnet werden kann. Liefert null, wenn keine brauchbare Strecke dabei ist.
@@ -14,7 +15,7 @@ export function pruefeStrecken(roh) {
   const strecken = roh.strecken.slice(0, 200)
     .filter(s => /^[a-z0-9-]{1,60}$/.test(s?.id) && text(s.name, 80) && text(s.start, 60) && zahl(s.km) && s.km >= 0.5 && s.km <= 100 && linie(s.linie))
     .map(s => ({
-      id: s.id, name: text(s.name, 80), start: text(s.start, 60), km: eins(s.km), linie: s.linie, anteil: zahl(s.anteil) ? Math.min(1, Math.max(0, s.anteil)) : 0,
+      id: s.id, name: text(s.name, 80), start: text(s.start, 60), km: eins(s.km), linie: s.linie, anteil: anteil(s.anteil), ufer: anteil(s.ufer),
       rennkm: (Array.isArray(s.rennkm) ? s.rennkm : []).filter(r => zahl(r?.[0]) && zahl(r?.[1])).map(r => [eins(r[0]), eins(r[1])]),
       stationen: (Array.isArray(s.stationen) ? s.stationen : []).filter(o => text(o?.name, 80) && zahl(o.km)).map(o => ({ name: text(o.name, 80), km: eins(o.km) })),
     }));
@@ -27,17 +28,17 @@ export function pruefeStrecken(roh) {
 }
 export const starts = d => [...new Set(d.strecken.map(s => s.start))].sort((a, b) => a.localeCompare(b, 'de'));
 
-// Beste zuerst: Die Länge zählt am meisten, dann der Anteil auf der Rennstrecke. Zu lang ist schlechter als zu kurz.
+// Beste zuerst: Die Länge zählt am meisten, dann der Anteil am Wasser und auf der Rennstrecke. Zu lang ist schlechter als zu kurz.
+const wert = (s, km) => Math.abs(s.km - km) + (1 - s.ufer) + 0.35 * (1 - s.anteil) + (s.km > km * 1.05 ? 0.5 : 0);
 export function passende(d, km, start = null) {
-  const wert = s => Math.abs(s.km - km) + 0.6 * (1 - s.anteil) + (s.km > km * 1.05 ? 0.5 : 0);
-  return d.strecken.filter(s => (!start || s.start === start) && Math.abs(s.km - km) <= Math.max(0.8, km * 0.07)).sort((a, b) => wert(a) - wert(b));
+  return d.strecken.filter(s => (!start || s.start === start) && Math.abs(s.km - km) <= Math.max(0.8, km * 0.07)).sort((a, b) => wert(a, km) - wert(b, km));
 }
 // Ein Vorschlag je Lauf. Kürzere Läufe wechseln von Woche zu Woche durch, damit es nicht immer dieselbe Runde ist.
 export function vorschlaege(d, laeufe, woche, start = null) {
   const weg = new Set();
   return laeufe.map(l => {
     if (l.art === 'rennen') return null;
-    const p = passende(d, l.km, start).filter(s => !weg.has(s.id)), nah = p.filter(s => Math.abs(s.km - l.km) <= 0.5).slice(0, 3);
+    const p = passende(d, l.km, start).filter(s => !weg.has(s.id)), nah = p.filter(s => Math.abs(s.km - l.km) <= 0.6 && wert(s, l.km) - wert(p[0], l.km) <= 0.5).slice(0, 3);
     const wahl = l.art === 'lang' || nah.length < 2 ? p[0] : nah[woche % nah.length];
     if (wahl) weg.add(wahl.id);
     return wahl ?? null;

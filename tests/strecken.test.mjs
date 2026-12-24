@@ -28,9 +28,11 @@ test('Vorgeschlagen wird, was zur geplanten Länge passt', () => {
   assert.deepEqual(passende(d, 30), []);
   assert.deepEqual(starts(d), ['Mühle', 'Turm']);
 });
-test('Bei gleicher Länge gewinnt mehr Rennstrecke, zu lang ist schlechter als zu kurz', () => {
+test('Bei gleicher Länge gewinnen mehr Ufer und mehr Rennstrecke, zu lang ist schlechter als zu kurz', () => {
   const d = pruefeStrecken(datei(s('a', 10, { anteil: 0.2 }), s('b', 10, { anteil: 1 })));
   assert.equal(passende(d, 10)[0].id, 'b');
+  const u = pruefeStrecken(datei(s('rennen', 10, { anteil: 1, ufer: 0.2 }), s('wasser', 10, { anteil: 0.5, ufer: 0.9 })));
+  assert.equal(passende(u, 10)[0].id, 'wasser');
   const e = pruefeStrecken(datei(s('lang', 10.6), s('kurz', 9.3)));
   assert.equal(passende(e, 10)[0].id, 'kurz');
 });

@@ -172,6 +172,7 @@ function strecke(id, km) {
     <h1 class="gross">${esc(s.name)}</h1><p>${kmText(s.km)}${km ? `, geplant sind ${kmText(km)}` : ''}. Start: ${esc(s.start)}</p>
     ${W.karte(z.strecken, s)}
     <ol class="stationen">${s.stationen.map(o => `<li><span>${esc(o.name)}</span><b>${o.km ? kmText(o.km) : 'Start'}</b></li>`).join('')}</ol>
+    ${s.ufer >= 0.1 ? `<p>Davon führen ${kmText(Math.round(s.km * s.ufer * 10) / 10)} direkt am Wasser entlang.</p>` : ''}
     ${teile ? `<p>Vom Halbmarathon lernst du dabei Kilometer ${teile} kennen.</p>` : ''}
     ${z.strecken.hinweis ? `<p class="klein">${esc(z.strecken.hinweis)}</p>` : ''}
     ${andere.length ? `<h2>Andere Strecken für ${kmText(km)}</h2>${streckenListe(andere, km)}` : ''}</div>`;
