@@ -5,8 +5,12 @@ Krafttraining zu Hause mit Kurzhanteln, als Web-App für das iPhone. Eine Stimme
 - **Umfang einstellbar:** 1 bis 3 Trainings pro Woche, 10 bis 30 Minuten, abgestimmt auf Lauftage
 - **Steigerung:** erst mehr Wiederholungen, dann die schwerere Variante
 - **Schwerpunkt Schulter und Nacken** auf Wunsch, ohne Übungen über Kopf
+- **Fortschritt:** Kurve je Übung mit Stufe und bestem Satz, dazu eine für die Beschwerden
+- **Halbmarathon:** Ab zwei Wochen vor dem eingetragenen Lauf wird das Krafttraining kürzer und lässt die Beine aus, die letzten zwei Tage ist Pause. Danach baut es sich wieder auf.
+- **Übung tauschen:** Ersatz für dieselben Muskeln, jederzeit rückgängig
+- **Nackenpause:** drei Minuten lockere Bewegungen für zwischendurch
 - **Kalender:** Kraft- und Lauftrainings einer Woche mit Erinnerung in den iPhone-Kalender übernehmen
-- **Ohne Konto:** Alle Trainingsdaten bleiben auf dem Gerät und lassen sich als Datei sichern.
+- **Ohne Konto:** Alle Trainingsdaten bleiben auf dem Gerät und lassen sich als Datei sichern. Die App erinnert alle vier Wochen daran.
 
 Die App ersetzt keine ärztliche Beratung.
 
@@ -25,7 +29,8 @@ npm test
 ```
 
 - `js/uebungen.js`: Übungen, Stufen und Takt
-- `js/plan.js`: Trainingsplan und Steigerung
+- `js/plan.js`: Trainingsplan, Steigerung, Halbmarathon und Tausch
+- `js/diagramm.js`: Kurven als SVG
 - `js/ablauf.js`: Ablauf eines Trainings
 - `js/kalender.js`: Termine einer Woche als Kalenderdatei. `kalender.html` übergibt sie in Safari, weil Home-Bildschirm-Apps das nicht zuverlässig können.
 - `werkzeuge/animation/`: `pose.py` beschreibt die Bewegungen, `flach.py` zeichnet sie einfach (Manim), `koerper.py` räumlich (Blender), `alles.py` rendert alle Filme nach `medien/`. Danach `FILME` in `sw.js` hochzählen.

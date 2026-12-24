@@ -54,9 +54,10 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
 
     if (phase === 'aufwaermen') {
       dauer = s.s;
-      buehne.innerHTML = `<p class="oben">Aufwärmen</p><h1>${esc(s.name)}</h1><p class="zahl"></p><p class="takt klein">${esc(s.text)}</p>`;
+      const titel = s.titel || 'Aufwärmen';
+      buehne.innerHTML = `<p class="oben">${esc(titel)}</p><h1>${esc(s.name)}</h1><p class="zahl"></p><p class="takt klein">${esc(s.text)}</p>`;
       fuss.innerHTML = `<button data-tu="halt">${knopf}</button><button data-tu="weiter">Überspringen</button>`;
-      ansage.textContent = `Aufwärmen: ${s.name}. ${s.text}`;
+      ansage.textContent = `${titel}: ${s.name}. ${s.text}`;
       ton.sprich(`${s.name}. ${s.text}`, true); ton.musikAn('pause');
     }
     if (phase === 'bereit') {
@@ -74,8 +75,8 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
     if (phase === 'arbeit') {
       const { u, st } = daten(s);
       wdh = 0;
-      dauer = u.zeit ? (s.test ? st.max : s.ziel) : Infinity;
-      const nebenText = u.zeit ? 'Sekunden' : st.seiten === 2 ? `von ${s.test && seite === 1 ? 'offen' : zielZahl()}, ${seite === 1 ? 'erste' : 'andere'} Seite` : s.test ? 'Test, ohne Ziel' : `von ${s.ziel}`;
+      dauer = u.zeit ? (seite === 2 ? ersteSeite : s.test ? st.max : s.ziel) : Infinity;
+      const nebenText = u.zeit ? `Sekunden${st.seiten === 2 ? `, ${seite === 1 ? 'erste' : 'andere'} Seite` : ''}` : st.seiten === 2 ? `von ${s.test && seite === 1 ? 'offen' : zielZahl()}, ${seite === 1 ? 'erste' : 'andere'} Seite` : s.test ? 'Test, ohne Ziel' : `von ${s.ziel}`;
       buehne.innerHTML = `<h1 class="klein">${esc(u.name)}, ${esc(st.name)}</h1>${film(s.id, s.stufe, { wahl: false, andereSeite: seite === 2 })}<p class="zahl">${u.zeit ? dauer : 0}</p><p class="neben">${esc(nebenText)}</p><p class="takt"></p>`;
       fuss.innerHTML = `<button data-tu="halt">${knopf}</button><button data-tu="satzende">Satz beenden</button>`;
       ton.signal('ende');
@@ -124,7 +125,7 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
   function satzEnde() {
     const s = schritt(), { u, st } = daten(s);
     const geschafft = u.zeit ? Math.min(dauer, Math.round(t)) : wdh;
-    if (!u.zeit && st.seiten === 2 && seite === 1 && geschafft > 0) { ersteSeite = geschafft; seite = 2; betrete('wechsel'); return; }
+    if (st.seiten === 2 && seite === 1 && geschafft > 0) { ersteSeite = geschafft; seite = 2; betrete('wechsel'); return; }
     ton.signal('ende');
     lauf.ergebnisse.push({ id: s.id, nr: s.nr, stufe: s.stufe, ziel: s.ziel, test: s.test, geschafft: seite === 2 ? Math.min(ersteSeite, geschafft) : geschafft, reserve: 1, schmerz: false });
     seite = 1; ersteSeite = 0;
@@ -219,7 +220,7 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
       case 'halt': halteAn(!pausiert); break;
       case 'ende':
         halteAn(true);
-        if (confirm(lauf.ergebnisse.length ? 'Training beenden und bisherige Sätze speichern?' : 'Training abbrechen?')) { schliesse(); if (lauf.ergebnisse.length) fertig(lauf); else abbruch(); }
+        if (confirm(lauf.ergebnisse.length ? 'Training beenden und bisherige Sätze speichern?' : 'Wirklich abbrechen?')) { schliesse(); if (lauf.ergebnisse.length) fertig(lauf); else abbruch(); }
         break;
       case 'weiter': if (pausiert) halteAn(false); if (phase === 'bereit') betrete('arbeit'); else weiter(); break;
       case 'satzende': if (pausiert) halteAn(false); satzEnde(); break;

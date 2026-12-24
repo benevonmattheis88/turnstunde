@@ -119,6 +119,8 @@ class Figur:
                 fleck(-v1, [(p["huefte"] - .045 * v1 + .02 * a1 + s * .05 * q, .042)])
             if "nacken" in rot:
                 rumpf.append(([(p["schulter"] + .07 * a2, .035), (p["sr" if s > 0 else "sl"] + .035 * a2 - .05 * s * q, .024)], S.ROT))
+        if "flanke" in rot:                # seitlicher Bauch auf der Seite, die den Körper trägt
+            rumpf.append(([(p["huefte"] + .06 * a1 - .055 * q, .032), (T - .075 * q, .036), (T + .12 * a2 - .085 * q, .034)], S.ROT))
         gruppen.append((mitte, rumpf))
         if "sack" in p:
             c = p["sack"]

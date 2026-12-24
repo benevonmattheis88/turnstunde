@@ -12,16 +12,18 @@ const plusTage = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() +
 const ausSchluessel = s => { const [j, m, t] = s.split('-').map(Number); return new Date(j, m - 1, t); };
 
 // Sieben Tage ab heute, oder im Anschluss an die Woche, die schon im Kalender steht.
-export function woche(e, krafttage, jetzt = new Date(), bis = null) {
+// kraftMinuten(tag) sagt, wie lang das Krafttraining an diesem Tag ist, 0 heißt Pause. Am Tag des Halbmarathons steht nichts anderes an.
+export function woche(e, krafttage, jetzt = new Date(), bis = null, kraftMinuten = () => e.minuten) {
   const fuer = ab => [...Array(7).keys()].flatMap(i => {
-    const tag = plusTage(ab, i), w = (tag.getDay() + 6) % 7;
+    const tag = plusTage(ab, i), w = (tag.getDay() + 6) % 7, kraft = krafttage.includes(w) ? kraftMinuten(tag) : 0;
+    if (tagSchluessel(tag) === e.rennen) return [];
     const um = (art, zeit, minuten) => {
       const [h, m] = zeit.split(':').map(Number);
       return { art, start: new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), h, m), minuten };
     };
     return [
       ...(e.langerLauf === w ? [um('lang', e.langZeit, e.langMinuten)] : e.lauftage.includes(w) ? [um('lauf', e.laufZeit, e.laufMinuten)] : []),
-      ...(krafttage.includes(w) ? [um('kraft', e.kraftZeit, e.minuten)] : []),
+      ...(kraft ? [um('kraft', e.kraftZeit, kraft)] : []),
     ];
   }).filter(t => t.start > jetzt).sort((a, b) => a.start - b.start);
   const heute = plusTage(jetzt, 0);

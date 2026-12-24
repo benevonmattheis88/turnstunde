@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { STANDARD, krafttage, vorschlagTage } from '../js/plan.js';
 import { woche, packe, packeAus, kalenderdatei, ueberschneidungen, tagSchluessel } from '../js/kalender.js';
 import { pruefe } from '../js/speicher.js';
@@ -68,5 +68,5 @@ test('Einstellungen: gewählte Tage gehen vor, Unsinn wird verworfen', () => {
 
 test('Offline-Liste enthält alle Programmdateien', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  for (const f of ['kalender.html', 'js/kalender.js', 'js/kalenderseite.js']) assert.ok(sw.includes(`'${f}'`), f);
+  for (const f of ['kalender.html', 'index.html', 'css/app.css', ...readdirSync(new URL('../js', import.meta.url)).map(n => `js/${n}`)]) assert.ok(sw.includes(`'${f}'`), f);
 });

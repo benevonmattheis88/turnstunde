@@ -65,18 +65,18 @@ def achsen(p, a, b=None):
 
 # ------------------------------------------------------------------ Liegestütz und Plank
 
-def stuetz(k, dreh, lang, w0, w1, hand, dz=0.25):
-    """Gerader Körper, der sich um Füße oder Knie dreht."""
+def stuetz(k, dreh, lang, w0, w1, hand, dz=0.25, aus=0.8):
+    """Gerader Körper, der sich um Füße oder Knie dreht. aus: wie weit die Ellbogen zur Seite zeigen."""
     w = misch(w0, w1, k)
     p = rumpf(dreh + (lang - RUMPF) * strahl(w), w, w - 5)
     for n, s in SEITEN:
-        arm(p, n, hand + v(0, 0, dz * s), (-1, 0.3, 0.8 * s))
+        arm(p, n, hand + v(0, 0, dz * s), (-1, 0.3, aus * s))
         p["k" + n] = dreh + (lang - RUMPF - OBERSCHENKEL) * strahl(w) + v(0, 0, 0.10 * s)
     return p
 
 
-def auf_fuessen(k, dreh, w0, w1, hand, zeh=(0.10, -0.10, 0)):
-    p = stuetz(k, dreh, UNTERSCHENKEL + OBERSCHENKEL + RUMPF, w0, w1, hand)
+def auf_fuessen(k, dreh, w0, w1, hand, zeh=(0.10, -0.10, 0), **eng):
+    p = stuetz(k, dreh, UNTERSCHENKEL + OBERSCHENKEL + RUMPF, w0, w1, hand, **eng)
     for n, s in SEITEN:
         p["f" + n] = dreh + v(0, 0, 0.10 * s)
         p["z" + n] = p["f" + n] + v(*zeh)
@@ -103,6 +103,39 @@ def knie_unten(p):
 
 
 lieg_knie = lambda k, _: knie_unten(stuetz(k, v(0, 0.07, 0), OBERSCHENKEL + RUMPF, 8, 34.4, v(0.84, 0.045, 0)))
+
+
+ENG = dict(dz=0.17, aus=0.12)               # Hände unter den Schultern, Ellbogen am Körper
+eng_erhoeht = lambda k, _: auf_fuessen(k, v(0, 0.13, 0), 23, 42.6, v(1.07, 0.495, 0), **ENG)
+eng_fuesse = lambda k, _: auf_fuessen(k, v(0, 0.13, 0), 3.5, 20.5, v(1.28, 0.045, 0), **ENG)
+eng_knie = lambda k, _: knie_unten(stuetz(k, v(0, 0.07, 0), OBERSCHENKEL + RUMPF, 9, 35.0, v(0.775, 0.045, 0), **ENG))
+
+
+def seitstuetz(k, art):
+    """Seitlage auf dem linken Unterarm, Brust zum Betrachter. k hebt die Hüfte kaum sichtbar, wie beim Atmen."""
+    dreh, lang = (v(0, 0.09, 0), 0.42) if art == "knie" else (v(0, 0.10, 0), 0.845)
+    hoehe = lambda w: dreh[1] + (lang + RUMPF - 0.02) * np.sin(grad(w)) - 0.19 * np.cos(grad(w))
+    w = min(np.arange(5, 45, 0.01), key=lambda x: abs(hoehe(x) - 0.342)) - 0.3 + 0.6 * k
+    a, q = strahl(w), strahl(w + 90)
+    p = dict(huefte=dreh + lang * a, vorn=v(0, 0, 1), quer=q)
+    p["taille"], p["schulter"] = p["huefte"] + TAILLE * a, p["huefte"] + RUMPF * a
+    p["kopf"] = p["schulter"] + 0.25 * strahl(w + 4)
+    for n, s in SEITEN:
+        p["s" + n], p["b" + n] = p["schulter"] - 0.02 * a + 0.19 * s * q, p["huefte"] + 0.10 * s * q
+        if art == "knie":
+            p["k" + n] = p["b" + n] + OBERSCHENKEL * eins(dreh + v(0, 0.045 * s, 0) - p["b" + n])
+            p["f" + n] = p["k" + n] + UNTERSCHENKEL * eins(v(-0.30, 0, -0.95))
+            p["z" + n] = p["f" + n] + v(-0.05, 0, -0.165)
+        elif art == "bein" and n == "r":
+            p["kr"] = p["br"] + OBERSCHENKEL * strahl(170 - 3 * k)
+            p["fr"] = p["kr"] + UNTERSCHENKEL * strahl(170 - 3 * k)
+            p["zr"] = p["fr"] + v(0.03, 0.0, 0.165)
+        else:
+            bein(p, n, dreh + v(0, 0.045 * s, 0), (0, 0, 1), (0.03, 0, 0.165))
+    p["el"] = p["sl"] + OBERARM * eins(v(0.0, -1, 0))
+    p["hl"] = p["el"] + UNTERARM * eins(v(0.10, 0, 1))
+    arm(p, "r", p["br"] + 0.075 * q + 0.02 * a + v(0, 0, 0.05), (-0.2, 1, -0.5))
+    return p
 
 
 def unterarme(p):
@@ -363,6 +396,12 @@ AUFBAU = {
     "druck_5": a(schulterdruecken, ("schulter", "oberarm"), STEHT, VORN, 5, ab=0.60),
     "curls_2": a(curls, ("oberarm",), (-52, 10), SEITE, 2, ab=0.60),
     "curls_5": a(curls, ("oberarm",), (-52, 10), SEITE, 5, ab=0.60),
+    "eng_erhoeht": a(eng_erhoeht, ("oberarm", "brust"), (-58, 13), SEITE, teile=tisch(1.30, 0.52, 0.45, 1.0)),
+    "eng_knie": a(eng_knie, ("oberarm", "brust"), (-58, 16), SEITE),
+    "eng_fuesse": a(eng_fuesse, ("oberarm", "brust"), (-58, 16), SEITE),
+    "seit_knie": a(lambda k, _: seitstuetz(k, "knie"), ("flanke",), (-72, 16), (-90, 8)),
+    "seit_fuesse": a(lambda k, _: seitstuetz(k, "fuesse"), ("flanke",), (-72, 16), (-90, 8)),
+    "seit_bein": a(lambda k, _: seitstuetz(k, "bein"), ("flanke",), (-72, 16), (-90, 8)),
     "plank_knie": a(plank_knie, ("bauch",), (-62, 14), SEITE),
     "plank_fuesse": a(plank_fuesse, ("bauch",), (-62, 14), SEITE),
     "plank_bein": a(plank_bein, ("bauch",), (-62, 14), SEITE),
@@ -386,6 +425,8 @@ STUFEN = {
     "aussenrotation": ["aussen_0", "aussen_2", "aussen_2"],
     "schulterdruecken": ["druck_2", "druck_5", "druck_5"],
     "curls": ["curls_2", "curls_5", "curls_5"],
+    "engliegestuetz": ["eng_erhoeht", "eng_knie", "eng_fuesse"],
+    "seitstuetz": ["seit_knie", "seit_fuesse", "seit_bein"],
     "plank": ["plank_knie", "plank_fuesse", "plank_bein"],
     "kaefer": ["kaefer_bein", "kaefer_arm", "kaefer_arm"],
     "situps": ["situp_crunch", "situp_hoch", "situp_hantel"],

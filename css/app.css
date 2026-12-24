@@ -65,6 +65,23 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .uhrzeit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
 .uhrzeit + .uhrzeit { border-top: 1px solid #b7c2c4; }
 .uhrzeit input { font: inherit; font-weight: 600; color: var(--tinte); background: var(--feld); border: 1.5px solid var(--tinte); border-radius: 6px; min-height: 44px; min-width: 104px; padding: 4px 10px; text-align: center; }
+.uhrzeit input[type=date] { min-width: 158px; }
+.klein { font-size: 15px; color: var(--leise); }
+.buehne .klein { color: inherit; }
+.diagramm { margin: 0; display: grid; gap: 4px; }
+.diagramm svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; outline: none; }
+.diagramm svg:focus-visible { outline: 3px solid var(--matte); outline-offset: 4px; }
+.diagramm path, .mini path { fill: none; stroke: var(--matte); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.diagramm circle, .mini circle { fill: var(--matte); stroke: var(--boden); stroke-width: 2; }
+.diagramm .dran { r: 6.5px; }
+.diagramm .netz { stroke: #b7c2c4; }
+.diagramm .faden { stroke: var(--leise); }
+.diagramm .faden[hidden] { display: none; }
+.diagramm text { font: 12px var(--schrift); fill: var(--leise); }
+.ablesen b { font: 700 25px/1.1 var(--tafel); }
+.ablesen span, .diagramm figcaption { color: var(--leise); font-size: 14px; }
+.diagramm figcaption { display: flex; justify-content: space-between; }
+.mini { flex: none; width: 88px; height: 34px; overflow: visible; }
 .termine li { display: grid; grid-template-columns: 6.6em 1fr auto; gap: 10px; padding: 11px 0; }
 .termine li + li { border-top: 1px solid #b7c2c4; }
 #hilfe { margin-top: 14px; }

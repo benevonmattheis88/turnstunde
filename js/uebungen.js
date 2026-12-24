@@ -132,6 +132,20 @@ export const UEBUNGEN = {
       { name: 'mit 5 kg, langsam', geraet: '2 × 5 kg', min: 6, max: 15, takt: zug(1, 1, 4) },
     ],
   },
+  engliegestuetz: {
+    name: 'Enge Liegestütze', gruppe: 'arme', muskeln: 'Trizeps, Brust', start: 0,
+    schritte: [
+      'Hände genau unter die Schultern, Körper von Kopf bis Ferse gerade.',
+      'Langsam senken, die Ellbogen streifen dabei am Körper entlang.',
+      'Kräftig hochdrücken.',
+    ],
+    achte: 'Drückt es in Handgelenk oder Ellbogen, die Hände etwas weiter auseinander setzen.',
+    stufen: [
+      { name: 'Hände erhöht', geraet: 'stabile Tischkante oder Sofalehne', min: 8, max: 15, takt: druck(2, 0, 1) },
+      { name: 'auf den Knien', geraet: 'Matte', min: 6, max: 15, takt: druck(2, 0, 1) },
+      { name: 'auf den Füßen', geraet: 'Matte', min: 5, max: 15, takt: druck(2, 0, 1) },
+    ],
+  },
   plank: {
     name: 'Plank', gruppe: 'rumpf', muskeln: 'Bauch, unterer Rücken', start: 0, zeit: true,
     schritte: [
@@ -144,6 +158,20 @@ export const UEBUNGEN = {
       { name: 'auf den Knien', geraet: 'Matte', min: 20, max: 45 },
       { name: 'auf den Füßen', geraet: 'Matte', min: 20, max: 60 },
       { name: 'ein Fuß angehoben', geraet: 'Matte', min: 20, max: 60 },
+    ],
+  },
+  seitstuetz: {
+    name: 'Seitstütz', gruppe: 'rumpf', muskeln: 'Seitlicher Bauch', start: 0, zeit: true,
+    schritte: [
+      'Auf die Seite legen, Ellbogen genau unter die Schulter.',
+      'Hüfte heben, bis der Körper eine gerade Linie bildet.',
+      'Halten und ruhig weiteratmen, dann die andere Seite.',
+    ],
+    achte: 'Schieb die untere Schulter weg vom Ohr. Drückt es dort, lass die Übung aus.',
+    stufen: [
+      { name: 'auf den Knien', geraet: 'Matte', seiten: 2, min: 15, max: 40 },
+      { name: 'auf den Füßen', geraet: 'Matte', seiten: 2, min: 15, max: 45 },
+      { name: 'oberes Bein angehoben', geraet: 'Matte', seiten: 2, min: 10, max: 30 },
     ],
   },
   kaefer: {
@@ -213,3 +241,23 @@ export const AUFWAERMEN = [
   { name: 'Kopf sanft neigen', text: 'Ohr Richtung Schulter, ohne zu ziehen, dann die andere Seite.' },
   { name: 'Liegestütz an der Wand', text: 'Ganz leicht, nur zum Warmwerden.' },
 ];
+
+// Was dieselben Muskeln fordert. Reihenfolge: das Ähnlichste zuerst.
+export const ERSATZ = {
+  liegestuetz: ['engliegestuetz'], engliegestuetz: ['liegestuetz'],
+  rudern: ['reverseflys'], reverseflys: ['rudern', 'aussenrotation'], aussenrotation: ['reverseflys'],
+  schulterheben: ['schraegheben'], schraegheben: ['schulterheben', 'schulterdruecken'], schulterdruecken: ['schraegheben'],
+  curls: ['rudern'],
+  plank: ['kaefer', 'seitstuetz', 'situps'], seitstuetz: ['plank', 'kaefer', 'situps'], kaefer: ['plank', 'seitstuetz', 'situps'], situps: ['kaefer', 'plank', 'seitstuetz'],
+  kniebeuge: ['kreuzheben'], kreuzheben: ['kniebeuge'],
+};
+
+// Drei Minuten für zwischendurch, im Sitzen oder Stehen, ohne Gerät.
+export const NACKENPAUSE = [
+  { name: 'Schultern kreisen', text: 'Groß und langsam nach hinten.' },
+  { name: 'Über die Schulter schauen', text: 'Kopf langsam nach links drehen, dann nach rechts. Nur so weit, wie es angenehm ist.' },
+  { name: 'Schulterblätter zusammenziehen', text: 'Arme hängen lassen, zwei Sekunden halten, lösen.' },
+  { name: 'Kopf sanft neigen', text: 'Ohr Richtung Schulter, ohne zu ziehen, dann die andere Seite.' },
+  { name: 'Oberen Rücken rund machen', text: 'Hände vor der Brust falten und nach vorn schieben, dabei ruhig ausatmen.' },
+  { name: 'Brust öffnen', text: 'Arme zur Seite, Handflächen nach vorn, tief einatmen und wieder sinken lassen.' },
+].map(x => ({ art: 'aufwaermen', titel: 'Nackenpause', s: 30, ...x }));

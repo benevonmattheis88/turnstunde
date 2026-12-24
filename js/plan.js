@@ -1,5 +1,5 @@
 // Trainingsplan und Steigerung. Reine Rechenlogik ohne Bildschirm, getestet in tests/plan.test.mjs.
-import { UEBUNGEN, AUFWAERMEN } from './uebungen.js';
+import { UEBUNGEN, AUFWAERMEN, ERSATZ } from './uebungen.js';
 
 export const PAUSE = 40;        // Sekunden zwischen zwei Sätzen
 export const BEREIT = 8;        // Zeit, um in Position zu kommen
@@ -10,6 +10,7 @@ export const STANDARD = {
   proWoche: 2, minuten: 20, lauftage: [], langerLauf: null, beine: 'wenig',
   schulter: false, stimme: true, musik: 'eigene', lautstaerke: 0.5, film: 'raum',
   krafttage: null, kalender: true, kraftZeit: '18:00', laufZeit: '18:00', laufMinuten: 45, langZeit: '10:00', langMinuten: 90, erinnerung: 30,
+  rennen: null, tausch: {},
 };
 
 const TAG = 86400000;
@@ -29,14 +30,14 @@ const REIHE = {
   schulter: {
     A: ['rudern', 'liegestuetz', 'rudern', 'liegestuetz', 'reverseflys', 'plank', 'schulterheben', 'reverseflys', 'schulterheben',
       'BEINE', 'BEINE', 'rudern', 'liegestuetz', 'aussenrotation', 'plank', 'curls', 'curls', 'reverseflys', 'schulterheben', 'rudern', 'liegestuetz', 'curls', 'plank'],
-    B: ['rudern', 'liegestuetz', 'rudern', 'liegestuetz', 'schraegheben', 'kaefer', 'aussenrotation', 'schraegheben', 'aussenrotation',
-      'BEINE', 'BEINE', 'rudern', 'liegestuetz', 'reverseflys', 'kaefer', 'curls', 'curls', 'reverseflys', 'schraegheben', 'rudern', 'liegestuetz', 'curls', 'kaefer'],
+    B: ['rudern', 'liegestuetz', 'rudern', 'liegestuetz', 'schulterheben', 'kaefer', 'schraegheben', 'schulterheben', 'schraegheben', 'aussenrotation',
+      'BEINE', 'BEINE', 'rudern', 'liegestuetz', 'aussenrotation', 'kaefer', 'engliegestuetz', 'engliegestuetz', 'reverseflys', 'reverseflys', 'rudern', 'schulterheben', 'liegestuetz', 'kaefer'],
   },
   normal: {
     A: ['liegestuetz', 'rudern', 'liegestuetz', 'rudern', 'plank', 'schulterdruecken', 'reverseflys', 'schulterdruecken', 'reverseflys',
       'BEINE', 'BEINE', 'liegestuetz', 'rudern', 'plank', 'curls', 'curls', 'schulterdruecken', 'reverseflys', 'curls', 'liegestuetz', 'rudern', 'reverseflys', 'plank'],
-    B: ['liegestuetz', 'rudern', 'liegestuetz', 'rudern', 'situps', 'schraegheben', 'curls', 'schraegheben', 'curls',
-      'BEINE', 'BEINE', 'liegestuetz', 'rudern', 'situps', 'reverseflys', 'reverseflys', 'schraegheben', 'curls', 'situps', 'liegestuetz', 'rudern', 'reverseflys', 'curls'],
+    B: ['liegestuetz', 'rudern', 'liegestuetz', 'rudern', 'seitstuetz', 'schraegheben', 'engliegestuetz', 'schraegheben', 'engliegestuetz',
+      'BEINE', 'BEINE', 'liegestuetz', 'rudern', 'situps', 'reverseflys', 'reverseflys', 'curls', 'curls', 'situps', 'schraegheben', 'rudern', 'reverseflys', 'liegestuetz'],
   },
 };
 const BEINUEBUNG = { A: 'kniebeuge', B: 'kreuzheben' };
@@ -50,8 +51,7 @@ export const stufeVon = (id, stand) => UEBUNGEN[id].stufen[Math.min(stand.stufe,
 
 export function satzSekunden(id, stand) {
   const u = UEBUNGEN[id], s = stufeVon(id, stand);
-  if (u.zeit) return stand.ziel;
-  const eine = s.takt.reduce((a, p) => a + p.s, 0) * stand.ziel;
+  const eine = u.zeit ? stand.ziel : s.takt.reduce((a, p) => a + p.s, 0) * stand.ziel;
   return s.seiten === 2 ? 2 * eine + WECHSEL : eine;
 }
 
@@ -67,17 +67,55 @@ export function beineErlaubt(e, jetzt, verlauf) {
   return true;
 }
 
+/* ---------- Halbmarathon ---------- */
+
+// Tage bis zum Lauf, negativ danach.
+export function tageBis(rennen, jetzt) {
+  if (!rennen) return null;
+  const [j, m, t] = rennen.split('-').map(Number);
+  return Math.round((new Date(j, m - 1, t) - nurDatum(jetzt)) / TAG);
+}
+// Davor wird das Krafttraining kürzer, danach baut es sich wieder auf. null heißt: alles wie immer.
+export function laufphase(e, jetzt = new Date()) {
+  const d = tageBis(e.rennen, jetzt);
+  if (d === null || d > 14 || d < -14) return null;
+  const art = d === 0 ? 'heute' : d > 7 ? 'kuerzer' : d > 2 ? 'kurz' : d > 0 ? 'ruhe' : d >= -3 ? 'erholung' : d >= -7 ? 'wiederda' : 'aufbau';
+  return { tage: d, art, pause: ['heute', 'ruhe', 'erholung'].includes(art), hoechstens: ['kuerzer', 'aufbau'].includes(art) ? 15 : 10 };
+}
+
+/* ---------- Übung tauschen ---------- */
+
+// Mit Schwerpunkt Schulter und Nacken bleibt weg, was über Kopf geht oder am Nacken zieht.
+const NICHT_BEI_SCHULTER = ['schulterdruecken', 'situps'];
+export const ersatzFuer = (id, e) => (ERSATZ[id] || []).filter(x => !(e.schulter && NICHT_BEI_SCHULTER.includes(x)));
+// Folgt den Täuschen bis zum Ende. Kreise kann es nicht geben, dafür sorgt tausche().
+export function getauscht(id, e) {
+  let x = id;
+  for (let i = 0; i < 9 && ersatzFuer(x, e).includes(e.tausch?.[x]); i++) x = e.tausch[x];
+  return x;
+}
+export function tausche(tausch, von, zu) {
+  const neu = { ...tausch };
+  delete neu[zu];
+  if (zu === null) delete neu[von]; else neu[von] = zu;
+  return neu;
+}
+
 export const naechsterTyp = verlauf => (verlauf.length && verlauf[verlauf.length - 1].typ === 'A' ? 'B' : 'A');
 
-export function baueTraining({ einstellungen: e, staende, verlauf, jetzt = new Date(), minuten = e.minuten }) {
-  const typ = naechsterTyp(verlauf);
-  const mitBeinen = minuten > 10 && beineErlaubt(e, jetzt, verlauf);
+const HOECHSTENS = 4;           // Sätze je Übung, auch wenn zwei Plätze durch einen Tausch dieselbe bekommen
+
+export function baueTraining({ einstellungen: e, staende, verlauf, jetzt = new Date(), minuten: wunsch = e.minuten }) {
+  const typ = naechsterTyp(verlauf), phase = laufphase(e, jetzt);
+  const minuten = phase ? Math.min(wunsch, phase.hoechstens) : wunsch;
+  const mitBeinen = minuten > 10 && !phase && beineErlaubt(e, jetzt, verlauf);
   const aufwaermen = minuten <= 10 ? 60 : minuten <= 15 ? 120 : 180;
   let rest = minuten * 60 - aufwaermen;
   const anzahl = new Map();
   for (const platz of REIHE[e.schulter ? 'schulter' : 'normal'][typ]) {
-    const id = platz === 'BEINE' ? (mitBeinen ? BEINUEBUNG[typ] : null) : platz;
-    if (!id) continue;
+    if (platz === 'BEINE' && !mitBeinen) continue;
+    const id = getauscht(platz === 'BEINE' ? BEINUEBUNG[typ] : platz, e);
+    if ((anzahl.get(id) || 0) >= HOECHSTENS) continue;
     const stand = standVon(staende, id);
     if (stand.ruheBis && new Date(stand.ruheBis) > jetzt) continue;
     const kosten = satzSekunden(id, stand) + BEREIT + PAUSE;
@@ -147,7 +185,8 @@ export const krafttage = e => e.krafttage ?? vorschlagTage(e);
 /* ---------- Steigerung ---------- */
 
 // saetze: [{ ziel, geschafft, reserve: 0 | 1 | 3, schmerz }], reserve = wie viele noch gegangen wären
-export function steigere(id, alt, saetze, jetzt = new Date()) {
+// halten: rund um den Halbmarathon wird nichts schwerer
+export function steigere(id, alt, saetze, jetzt = new Date(), halten = false) {
   const u = UEBUNGEN[id];
   const s = { ...alt };
   const einheit = u.zeit ? 's' : 'Wdh.';
@@ -195,6 +234,7 @@ export function steigere(id, alt, saetze, jetzt = new Date()) {
   const reserve = Math.min(...saetze.map(x => x.reserve));
   if (alle) {
     s.unter = 0;
+    if (halten) return text(alt, 'Geschafft. Rund um den Halbmarathon bleibt das Ziel gleich.');
     if (reserve === 0) return text(alt, 'Geschafft, aber am Limit. Erst einmal wiederholen.');
     s.ziel += reserve >= 3 ? 2 * schritt : schritt;
     if (s.ziel > stufe.max) {
@@ -217,6 +257,17 @@ export function steigere(id, alt, saetze, jetzt = new Date()) {
   }
   s.ziel = Math.max(stufe.min, Math.min(alt.ziel, schnitt));
   return text(alt, 'Ziel an deine geschafften Sätze angepasst.');
+}
+
+/* ---------- Fortschritt ---------- */
+
+// Ein Wert je Training: die ganze Zahl ist die Stufe, der Rest der beste Satz zwischen unterem und oberem Ziel.
+export function kurve(id, verlauf) {
+  const stufen = UEBUNGEN[id].stufen;
+  return verlauf.flatMap(v => v.uebungen.filter(x => x.id === id && x.geschafft.length).map(x => {
+    const s = stufen[x.stufe], best = Math.max(...x.geschafft);
+    return { datum: v.datum, stufe: x.stufe, best, wert: x.stufe + Math.min(1, Math.max(0, (best - s.min) / (s.max - s.min))) };
+  }));
 }
 
 /* ---------- Beschwerden an Schulter und Nacken ---------- */

@@ -1,9 +1,9 @@
 // Alles bleibt auf dem Gerät: ein JSON-Eintrag im Browserspeicher, dazu Sichern und Einlesen als Datei.
 import { STANDARD } from './plan.js';
-import { UEBUNGEN } from './uebungen.js';
+import { UEBUNGEN, ERSATZ } from './uebungen.js';
 
 const SCHLUESSEL = 'turnstunde.v1';
-const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], beschwerden: [], laufend: null, kalenderBis: null });
+const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], beschwerden: [], laufend: null, kalenderBis: null, gesichert: null, spaeter: null });
 
 const zahl = (x, a, b, sonst) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : sonst);
 const wahl = (x, liste, sonst) => (liste.includes(x) ? x : sonst);
@@ -35,7 +35,10 @@ export function pruefe(roh) {
   };
   const tage = Array.isArray(e.krafttage) ? [0, 1, 2, 3, 4, 5, 6].filter(t => e.krafttage.includes(t)) : [];
   if (tage.length === z.einstellungen.proWoche) z.einstellungen.krafttage = tage;
+  z.einstellungen.rennen = tagText(e.rennen);
+  z.einstellungen.tausch = Object.fromEntries(Object.entries(e.tausch || {}).filter(([von, zu]) => Object.hasOwn(ERSATZ, von) && ERSATZ[von].includes(zu)));
   z.kalenderBis = tagText(roh.kalenderBis);
+  z.gesichert = datum(roh.gesichert); z.spaeter = datum(roh.spaeter);
   for (const [id, s] of Object.entries(roh.staende || {})) {
     const u = Object.hasOwn(UEBUNGEN, id) && UEBUNGEN[id];
     if (!u || !s) continue;
@@ -72,15 +75,25 @@ export function lade() {
 }
 export const sichere = z => localStorage.setItem(SCHLUESSEL, JSON.stringify(z));
 
+const WOCHE = 7 * 86400000;
+// Alle vier Wochen, zum ersten Mal zwei Wochen nach dem ersten Training. Nur wenn etwas Neues dazugekommen ist.
+export function sicherungFaellig(z, jetzt = new Date()) {
+  const neu = z.verlauf.filter(v => !z.gesichert || v.datum > z.gesichert);
+  if (neu.length < 2 || (z.spaeter && new Date(z.spaeter) > jetzt)) return false;
+  return z.gesichert ? jetzt - new Date(z.gesichert) >= 4 * WOCHE : jetzt - new Date(neu[0].datum) >= 2 * WOCHE;
+}
+
+// Liefert true, wenn die Datei übergeben wurde, und false, wenn man das Teilen abgebrochen hat.
 export async function gibAus(z) {
   const name = `turnstunde-${new Date().toISOString().slice(0, 10)}.json`;
   const datei = new File([JSON.stringify({ ...z, laufend: null }, null, 1)], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [datei] })) {
-    try { await navigator.share({ files: [datei] }); return; } catch (f) { if (f.name === 'AbortError') return; }
+    try { await navigator.share({ files: [datei] }); return true; } catch (f) { if (f.name === 'AbortError') return false; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(datei); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return true;
 }
 export function liesEin(text) {
   const roh = JSON.parse(text);

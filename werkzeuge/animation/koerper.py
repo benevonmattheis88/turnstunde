@@ -144,10 +144,11 @@ def baue(u):
     if "brust" in rot: felder.append([("X", (0, .05)), ("Z", (.10, .17))])
     if "bauch" in rot: felder.append([("X", (0, .05)), ("Z", (.22, .14))])
     if "nacken" in rot: felder.append([("Z", (.26, .33))])
+    if "flanke" in rot: felder.append([("Y", (.02, .09)), ("Z", (.24, .15))])      # untere Seite, die den Körper trägt
     mitte = lambda l: [[("Z", (.10 * l, .32 * l)), ("Z", (.95 * l, .70 * l))]]
     T = {"becken": huelle([((0, s * .075, 0), .088) for s in (-1, 1)] + [((0, 0, .10), .085)],
-                          stoff(HOLZ, .5, ([[("X", (0, .05))]] if "bauch" in rot else []) + ([[("X", (-.01, -.05))]] if "po" in rot else []))),
-         "bauch": kugel(.088, stoff(FUGE, .5, [[("X", (0, .05))]] if "bauch" in rot else [])),
+                          stoff(HOLZ, .5, ([[("X", (0, .05))]] if "bauch" in rot else []) + ([[("Y", (.02, .09))]] if "flanke" in rot else []) + ([[("X", (-.01, -.05))]] if "po" in rot else []))),
+         "bauch": kugel(.088, stoff(FUGE, .5, [[("X", (0, .05))]] if "bauch" in rot else [[("Y", (.0, .05))]] if "flanke" in rot else [])),
          # Ursprung des Brustkorbs ist die Taille
          "brust": huelle([((0, s * .05, .07), .085) for s in (-1, 1)] + [((.012, s * .09, .21), .098) for s in (-1, 1)] + [((0, s * .12, .30), .052) for s in (-1, 1)], stoff(HOLZ, .5, felder)),
          "hals": glied(.20, .048, .044, voll if "nacken" in rot else fuge), "kopf": huelle([((0, 0, -.02), .082), ((.012, 0, .05), .096)], holz)}
