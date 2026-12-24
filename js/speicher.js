@@ -3,7 +3,7 @@ import { STANDARD } from './plan.js';
 import { UEBUNGEN, ERSATZ } from './uebungen.js';
 
 const SCHLUESSEL = 'turnstunde.v1';
-const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], beschwerden: [], laufend: null, kalenderBis: null, gesichert: null, spaeter: null });
+const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], laeufe: [], beschwerden: [], laufend: null, kalenderBis: null, gesichert: null, spaeter: null });
 
 const zahl = (x, a, b, sonst) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : sonst);
 const wahl = (x, liste, sonst) => (liste.includes(x) ? x : sonst);
@@ -35,7 +35,9 @@ export function pruefe(roh) {
   };
   const tage = Array.isArray(e.krafttage) ? [0, 1, 2, 3, 4, 5, 6].filter(t => e.krafttage.includes(t)) : [];
   if (tage.length === z.einstellungen.proWoche) z.einstellungen.krafttage = tage;
-  z.einstellungen.rennen = tagText(e.rennen);
+  z.einstellungen.rennen = tagText(e.rennen); z.einstellungen.laufStart = tagText(e.laufStart);
+  z.einstellungen.zielzeit = Number.isFinite(e.zielzeit) ? Math.round(zahl(e.zielzeit, 80, 240)) : null;
+  z.einstellungen.laengster = Number.isFinite(e.laengster) ? zahl(e.laengster, 1, 60) : null;
   z.einstellungen.tausch = Object.fromEntries(Object.entries(e.tausch || {}).filter(([von, zu]) => Object.hasOwn(ERSATZ, von) && ERSATZ[von].includes(zu)));
   z.kalenderBis = tagText(roh.kalenderBis);
   z.gesichert = datum(roh.gesichert); z.spaeter = datum(roh.spaeter);
@@ -59,6 +61,10 @@ export function pruefe(roh) {
     });
   }
   z.verlauf.sort((a, b) => a.datum.localeCompare(b.datum));
+  z.laeufe = (Array.isArray(roh.laeufe) ? roh.laeufe : [])
+    .filter(l => tagText(l?.datum) && Number.isFinite(l.km) && l.km > 0 && Number.isFinite(l.minuten) && l.minuten > 0)
+    .map(l => ({ datum: l.datum, km: Math.round(zahl(l.km, 0.1, 100) * 100) / 100, minuten: Math.round(zahl(l.minuten, 1, 1200)), gefuehl: wahl(l.gefuehl, ['leicht', 'gut', 'zuviel'], 'gut') }))
+    .sort((a, b) => a.datum.localeCompare(b.datum));
   z.beschwerden = (Array.isArray(roh.beschwerden) ? roh.beschwerden : [])
     .filter(b => datum(b?.datum) && Number.isFinite(b.wert))
     .map(b => ({ datum: datum(b.datum), wert: Math.round(zahl(b.wert, 0, 10, 0)) }));
@@ -78,7 +84,7 @@ export const sichere = z => localStorage.setItem(SCHLUESSEL, JSON.stringify(z));
 const WOCHE = 7 * 86400000;
 // Alle vier Wochen, zum ersten Mal zwei Wochen nach dem ersten Training. Nur wenn etwas Neues dazugekommen ist.
 export function sicherungFaellig(z, jetzt = new Date()) {
-  const neu = z.verlauf.filter(v => !z.gesichert || v.datum > z.gesichert);
+  const neu = [...z.verlauf, ...z.laeufe].filter(v => !z.gesichert || v.datum > z.gesichert).sort((a, b) => a.datum.localeCompare(b.datum));
   if (neu.length < 2 || (z.spaeter && new Date(z.spaeter) > jetzt)) return false;
   return z.gesichert ? jetzt - new Date(z.gesichert) >= 4 * WOCHE : jetzt - new Date(neu[0].datum) >= 2 * WOCHE;
 }

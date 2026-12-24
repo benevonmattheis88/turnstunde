@@ -95,7 +95,7 @@ test('Fortschritt: Stufe plus Anteil, nie über die nächste Stufe hinaus', () =
 });
 
 test('Sicherung: erst nach zwei Wochen, dann alle vier, „Später“ gilt', () => {
-  const tr = n => ({ datum: am(n).toISOString() }), z = (verlauf, x = {}) => ({ verlauf, gesichert: null, spaeter: null, ...x });
+  const tr = n => ({ datum: am(n).toISOString() }), z = (verlauf, x = {}) => ({ verlauf, laeufe: [], gesichert: null, spaeter: null, ...x });
   assert.equal(sicherungFaellig(z([]), am(0)), false);
   assert.equal(sicherungFaellig(z([tr(-10), tr(-3)]), am(0)), false);
   assert.equal(sicherungFaellig(z([tr(-15), tr(-3)]), am(0)), true);

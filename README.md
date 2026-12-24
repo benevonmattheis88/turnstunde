@@ -6,7 +6,8 @@ Krafttraining zu Hause mit Kurzhanteln, als Web-App für das iPhone. Eine Stimme
 - **Steigerung:** erst mehr Wiederholungen, dann die schwerere Variante
 - **Schwerpunkt Schulter und Nacken** auf Wunsch, ohne Übungen über Kopf
 - **Fortschritt:** Kurve je Übung mit Stufe und bestem Satz, dazu eine für die Beschwerden
-- **Halbmarathon:** Ab zwei Wochen vor dem eingetragenen Lauf wird das Krafttraining kürzer und lässt die Beine aus, die letzten zwei Tage ist Pause. Danach baut es sich wieder auf.
+- **Laufplan:** Wochenplan bis zum Halbmarathon aus Datum, Zielzeit und Lauftagen. Er richtet sich nach den eingetragenen Läufen, und kein Lauf wird mehr als 10 % länger als der längste der letzten 30 Tage ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)).
+- **Krafttraining rund ums Rennen:** Ab zwei Wochen vor dem eingetragenen Lauf wird das Krafttraining kürzer und lässt die Beine aus, die letzten zwei Tage ist Pause. Danach baut es sich wieder auf.
 - **Übung tauschen:** Ersatz für dieselben Muskeln, jederzeit rückgängig
 - **Nackenpause:** drei Minuten lockere Bewegungen für zwischendurch
 - **Kalender:** Kraft- und Lauftrainings einer Woche mit Erinnerung in den iPhone-Kalender übernehmen
@@ -30,6 +31,7 @@ npm test
 
 - `js/uebungen.js`: Übungen, Stufen und Takt
 - `js/plan.js`: Trainingsplan, Steigerung, Halbmarathon und Tausch
+- `js/laufplan.js`: Laufplan, Tempo und Abgleich mit den eingetragenen Läufen
 - `js/diagramm.js`: Kurven als SVG
 - `js/ablauf.js`: Ablauf eines Trainings
 - `js/kalender.js`: Termine einer Woche als Kalenderdatei. `kalender.html` übergibt sie in Safari, weil Home-Bildschirm-Apps das nicht zuverlässig können.

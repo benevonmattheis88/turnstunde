@@ -22,14 +22,14 @@ button:active { transform: scale(.98); }
 .gross { font: 700 52px/.98 var(--tafel); letter-spacing: -.005em; }
 h2 { font: 700 27px/1.1 var(--tafel); margin-top: 14px; }
 
-#leiste { position: fixed; inset: auto 0 0; display: flex; background: var(--feld); border-top: 2px solid var(--tinte); padding: 0 6px env(safe-area-inset-bottom); }
+#leiste { position: fixed; inset: auto 0 0; display: flex; background: var(--feld); border-top: 2px solid var(--tinte); padding: 0 4px env(safe-area-inset-bottom); }
 #leiste[hidden] { display: none; }
-#leiste button { flex: 1; border: 0; border-top: 5px solid transparent; border-radius: 0; background: none; padding: 6px 2px 9px; font-size: 14px; color: var(--leise); min-width: 0; }
+#leiste button { flex: 1 1 auto; border: 0; border-top: 5px solid transparent; border-radius: 0; background: none; padding: 6px 2px 9px; font-size: clamp(11.5px, 3.5vw, 14px); color: var(--leise); min-width: 0; }
 #leiste [aria-current] { color: var(--tinte); border-top-color: var(--linie); }
 
 .woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 3px solid var(--tinte); }
 .woche li { display: grid; grid-template-rows: auto 30px 32px; padding: 6px 2px 8px; font-size: 12px; line-height: 1.2; text-align: center; border-bottom: 6px solid transparent; }
-.woche b { font-size: 15px; }
+.woche li > b { font-size: 15px; }
 .woche span { color: var(--leise); padding-top: 4px; }
 .woche .plan span:nth-child(2), .woche .fertig span:nth-child(2) { font-weight: 700; color: var(--matte); }
 .woche .fertig { background: var(--matte); }
@@ -64,8 +64,22 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .knopf input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .uhrzeit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
 .uhrzeit + .uhrzeit { border-top: 1px solid #b7c2c4; }
-.uhrzeit input { font: inherit; font-weight: 600; color: var(--tinte); background: var(--feld); border: 1.5px solid var(--tinte); border-radius: 6px; min-height: 44px; min-width: 104px; padding: 4px 10px; text-align: center; }
+.uhrzeit input, .uhrzeit select { font: inherit; font-weight: 600; color: var(--tinte); background: var(--feld); border: 1.5px solid var(--tinte); border-radius: 6px; min-height: 44px; min-width: 104px; padding: 4px 10px; text-align: center; }
 .uhrzeit input[type=date] { min-width: 158px; }
+.uhrzeit select { appearance: none; text-align-last: center; }
+.uhrzeit input[type=text] { width: 104px; }
+.uhrzeit .dauer { display: flex; gap: 14px; align-items: center; white-space: nowrap; }
+.uhrzeit .dauer input { width: 62px; min-width: 0; }
+[hidden] { display: none !important; }
+.laufwoche button:disabled { color: inherit; opacity: 1; cursor: default; }
+.laufwoche .geschafft button { color: var(--matte); }
+.weg { display: grid; gap: 3px; }
+.weg li { display: grid; grid-template-columns: 4.1em minmax(0, 1fr) 4.6em 3.6em; align-items: center; gap: 8px; font-size: 14px; min-height: 26px; padding-left: 8px; border-left: 6px solid transparent; }
+.weg .jetzt { border-left-color: var(--linie); background: var(--feld); }
+.weg span, .weg small { color: var(--leise); font-size: 14px; }
+.weg i { height: 12px; border-radius: 0 4px 4px 0; background: #86a2c9; }
+.weg .war i { background: var(--matte); }
+.weg b { font-variant-numeric: tabular-nums; }
 .klein { font-size: 15px; color: var(--leise); }
 .buehne .klein { color: inherit; }
 .diagramm { margin: 0; display: grid; gap: 4px; }
