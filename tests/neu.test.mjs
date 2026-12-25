@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { UEBUNGEN, ERSATZ, NACKENPAUSE } from '../js/uebungen.js';
 import * as P from '../js/plan.js';
-import { pruefe, sicherungFaellig } from '../js/speicher.js';
+import { pruefe, sicherungFaellig, merkeBeschwerde, beschwerdeHeute } from '../js/speicher.js';
 import { woche, tagSchluessel } from '../js/kalender.js';
 
 const e = (x = {}) => ({ ...P.STANDARD, ...x });
@@ -104,6 +104,14 @@ test('Sicherung: erst nach zwei Wochen, dann alle vier, „Später“ gilt', () 
   assert.equal(sicherungFaellig(z([tr(-40), tr(-30)], g), am(0)), false);      // nichts Neues dazugekommen
   assert.equal(sicherungFaellig(z([tr(-40), tr(-20), tr(-3)], g), am(0)), true);
   assert.equal(sicherungFaellig(z([tr(-20), tr(-3)], { gesichert: am(-27).toISOString() }), am(0)), false);
+});
+
+test('Beschwerden: ein Wert je Tag, sofort gemerkt, der letzte gilt', () => {
+  const z = { beschwerden: [{ datum: am(-1).toISOString(), wert: 3 }] };
+  assert.equal(beschwerdeHeute(z, am(0)), null);
+  merkeBeschwerde(z, 8, am(0)); merkeBeschwerde(z, 7, am(0));
+  assert.deepEqual(z.beschwerden.map(b => b.wert), [3, 7]); assert.equal(beschwerdeHeute(z, am(0)), 7);
+  assert.equal(beschwerdeHeute(z, am(1)), null);
 });
 
 test('Gespeichertes: Neues bleibt erhalten, Unsinn fliegt raus, alte Stände laufen weiter', () => {

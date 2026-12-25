@@ -1,6 +1,6 @@
 // Führt durch ein Training: Aufwärmen, Sätze im Takt, Pausen mit Rückfrage. Läuft ohne Berührung durch.
 import { UEBUNGEN } from './uebungen.js';
-import { BEREIT, WECHSEL, TEST_MAX } from './plan.js';
+import { BEREIT, WECHSEL, TEST_MAX, TEST_MAX_ZEIT } from './plan.js';
 import { esc, film, sprechbar } from './html.js';
 
 const SCHNELL = Math.min(60, Math.max(1, Number(new URLSearchParams(location.search).get('schnell')) || 1));   // nur zum Ausprobieren
@@ -75,7 +75,7 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
     if (phase === 'arbeit') {
       const { u, st } = daten(s);
       wdh = 0;
-      dauer = u.zeit ? (seite === 2 ? ersteSeite : s.test ? st.max : s.ziel) : Infinity;
+      dauer = u.zeit ? (seite === 2 ? ersteSeite : s.test ? st.max + TEST_MAX_ZEIT : s.ziel) : Infinity;
       const nebenText = u.zeit ? `Sekunden${st.seiten === 2 ? `, ${seite === 1 ? 'erste' : 'andere'} Seite` : ''}` : st.seiten === 2 ? `von ${s.test && seite === 1 ? 'offen' : zielZahl()}, ${seite === 1 ? 'erste' : 'andere'} Seite` : s.test ? 'Test, ohne Ziel' : `von ${s.ziel}`;
       buehne.innerHTML = `<h1 class="klein">${esc(u.name)}, ${esc(st.name)}</h1>${film(s.id, s.stufe, { wahl: false, andereSeite: seite === 2 })}<p class="zahl">${u.zeit ? dauer : 0}</p><p class="neben">${esc(nebenText)}</p><p class="takt"></p>`;
       fuss.innerHTML = `<button data-tu="halt">${knopf}</button><button data-tu="satzende">Satz beenden</button>`;

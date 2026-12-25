@@ -63,8 +63,7 @@ function laufHinweis(phase) {
 }
 // Höchstens eine Erinnerung auf einmal, sonst wird die Startseite zur Aufgabenliste.
 function erinnerung() {
-  const kalender = kalenderHinweis();
-  if (kalender || !S.sicherungFaellig(z)) return kalender;
+  if (!S.sicherungFaellig(z)) return kalenderHinweis();        // Sichern geht vor, es ist nur alle vier Wochen dran
   const wochen = z.gesichert ? Math.floor((Date.now() - new Date(z.gesichert)) / (7 * 86400000)) : 0;
   return `<div class="hinweis"><p>${wochen ? `Deine letzte Sicherung ist ${wochen} Wochen alt.` : 'Deine Trainings sind noch nirgends gesichert.'} Geht das iPhone verloren, sind sie sonst weg.</p><button data-tu="ausgeben">Sichern</button> <button data-tu="spaeter">Später</button></div>`;
 }
@@ -302,7 +301,7 @@ function kalenderAnsicht() {
 
 function vorbereiten() {
   leiste.hidden = true;
-  const t = training();
+  const t = training(), spuerbar = S.beschwerdeHeute(z);
   const geraete = [...new Set(t.uebungen.map(u => P.stufeVon(u.id, P.standVon(z.staende, u.id)).geraet).filter(g => g !== 'kein Gerät'))];
   app.innerHTML = `<div class="seite">
     <h1 class="gross">Kurz vorbereiten</h1>
@@ -312,18 +311,22 @@ function vorbereiten() {
       <li><b>Apple Watch</b><br>In der App „Training“ das Krafttraining starten. Dann stehen Puls und Kalorien in Apple Fitness.</li>
     </ul>
     ${z.einstellungen.schulter ? `<fieldset class="schmerz"><legend>Wie stark sind Schulter oder Nacken heute zu spüren?</legend>
-      <div>${[...Array(11).keys()].map(i => `<button data-schmerz="${i}" aria-pressed="false">${i}</button>`).join('')}</div>
-      <p>0 heißt gar nicht, 10 heißt unerträglich.</p></fieldset><p class="hinweis" id="rat" aria-live="polite" hidden></p>` : ''}
+      <div>${[...Array(11).keys()].map(i => `<button data-schmerz="${i}" aria-pressed="${i === spuerbar}">${i}</button>`).join('')}</div>
+      <p>0 heißt gar nicht, 10 heißt unerträglich. Der Wert wird gleich gemerkt, auch wenn du heute nicht trainierst.</p></fieldset><p class="hinweis" id="rat" aria-live="polite" hidden></p>` : ''}
     <button class="haupt" data-tu="los">Los geht’s</button>
     <button data-tu="zurueck">Zurück</button></div>`;
+  zeigeRat(spuerbar);
   scrollTo(0, 0);
 }
-let schmerz = null;
 function waehleSchmerz(k) {
-  schmerz = Number(k.dataset.schmerz);
+  S.merkeBeschwerde(z, Number(k.dataset.schmerz)); sichern();
   app.querySelectorAll('[data-schmerz]').forEach(b => b.setAttribute('aria-pressed', b === k));
+  zeigeRat(Number(k.dataset.schmerz));
+}
+function zeigeRat(schmerz) {
   const rat = document.getElementById('rat');
-  rat.hidden = schmerz < 4;
+  if (!rat) return;
+  rat.hidden = schmerz === null || schmerz < 4;
   rat.textContent = schmerz >= 7 ? 'Das ist zu stark für Krafttraining. Lass das Training heute aus und geh spazieren. Bleibt es so, lass es ärztlich anschauen.'
     : schmerz >= 4 ? 'Trainiere heute vorsichtig: kleinere Bewegungen, und tippe nach dem Satz auf „Das tat weh“, wenn es schlimmer wird.' : '';
 }
@@ -331,8 +334,6 @@ function waehleSchmerz(k) {
 function los(fortsetzen = null) {
   const t = fortsetzen ? fortsetzen.training : training();
   const lauf = fortsetzen ? fortsetzen.lauf : null;
-  if (!fortsetzen && z.einstellungen.schulter && schmerz !== null) z.beschwerden.push({ datum: new Date().toISOString(), wert: schmerz });
-  schmerz = null;
   const ton = new Ton(z.einstellungen); ton.entsperre();
   leiste.hidden = true; document.body.classList.add('im-training');
   const raus = () => { document.body.classList.remove('im-training'); z.laufend = null; };
@@ -425,6 +426,7 @@ function tauschFeld(id) {
 const schmerzText = u => ({
   sammeln: 'Nach etwa vier Wochen siehst du hier, ob es besser wird.',
   besser: 'Deine Beschwerden haben nachgelassen. Weiter so.',
+  frei: 'Du spürst Schulter und Nacken gerade kaum. Weiter so.',
   gleich: 'Nach sechs Wochen hat sich an deinen Beschwerden wenig geändert. Lass Schulter und Nacken ärztlich oder physiotherapeutisch anschauen.',
   schlechter: 'Deine Beschwerden haben zugenommen. Lass Schulter und Nacken ärztlich anschauen, bevor du steigerst.',
 }[u.art]);

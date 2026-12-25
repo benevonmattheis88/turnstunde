@@ -93,6 +93,15 @@ export function lade() {
 }
 export const sichere = z => localStorage.setItem(SCHLUESSEL, JSON.stringify(z));
 
+/* ---------- Beschwerden vor dem Training ---------- */
+
+const amTag = d => new Date(d).toDateString();
+export const beschwerdeHeute = (z, jetzt = new Date()) => z.beschwerden.find(b => amTag(b.datum) === amTag(jetzt))?.wert ?? null;
+// Zählt sofort, auch wenn danach kein Training folgt: Gerade die starken Tage sollen in der Kurve stehen. Ein Wert je Tag.
+export function merkeBeschwerde(z, wert, jetzt = new Date()) {
+  z.beschwerden = [...z.beschwerden.filter(b => amTag(b.datum) !== amTag(jetzt)), { datum: jetzt.toISOString(), wert }];
+}
+
 const WOCHE = 7 * 86400000;
 // Alle vier Wochen, zum ersten Mal zwei Wochen nach dem ersten Training. Nur wenn etwas Neues dazugekommen ist.
 export function sicherungFaellig(z, jetzt = new Date()) {

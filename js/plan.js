@@ -4,7 +4,8 @@ import { UEBUNGEN, AUFWAERMEN, ERSATZ } from './uebungen.js';
 export const PAUSE = 40;        // Sekunden zwischen zwei Sätzen
 export const BEREIT = 8;        // Zeit, um in Position zu kommen
 export const WECHSEL = 6;       // Seitenwechsel bei einseitigen Übungen
-export const TEST_MAX = 5;      // so viele Wiederholungen über dem Ziel, bis ein Testsatz endet
+export const TEST_MAX = 5;      // so viele Wiederholungen über der Obergrenze, bis ein Testsatz endet
+export const TEST_MAX_ZEIT = 10; // dasselbe in Sekunden, bei Übungen zum Halten
 
 export const STANDARD = {
   proWoche: 2, minuten: 20, beine: 'wenig',
@@ -270,6 +271,7 @@ export function kurve(id, verlauf) {
 
 /* ---------- Beschwerden an Schulter und Nacken ---------- */
 
+const KAUM = 2;
 // werte: [{ datum, wert 0–10 }]. Vergleicht die ersten mit den letzten zwei Wochen.
 export function schmerzVerlauf(werte, jetzt = new Date()) {
   if (werte.length < 4) return { art: 'sammeln' };
@@ -281,6 +283,7 @@ export function schmerzVerlauf(werte, jetzt = new Date()) {
   if (wochen < 4 || !ende.length) return { art: 'sammeln' };
   const diff = mittel(ende) - mittel(anfang);
   if (diff <= -1) return { art: 'besser', diff };
+  if (mittel(ende) < KAUM) return { art: 'frei', diff };        // wer kaum etwas spürt, braucht keinen Rat zum Arztbesuch
   if (diff >= 1) return { art: 'schlechter', diff };
   return { art: wochen >= 6 ? 'gleich' : 'sammeln', diff };
 }

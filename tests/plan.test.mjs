@@ -90,6 +90,12 @@ test('Test legt den Startwert fest', () => {
   assert.equal(P.steigere('liegestuetz', a, [satz(8, 3)]).stand.stufe, 0);
 });
 
+test('Test bei Übungen zum Halten kann eine Stufe überspringen', () => {
+  const s = UEBUNGEN.plank.stufen[0], a = P.startStand('plank');
+  assert.equal(P.steigere('plank', a, [satz(a.ziel, s.max + P.TEST_MAX_ZEIT)]).stand.stufe, 1);
+  assert.equal(P.steigere('plank', a, [satz(a.ziel, 30)]).stand.ziel, 30);
+});
+
 test('Schmerz: leichter, auf der untersten Stufe zwei Wochen Pause', () => {
   const a = { ...P.startStand('reverseflys'), stufe: 1, ziel: 10, getestet: true };
   const r = P.steigere('reverseflys', a, [satz(10, 10, 1, true)], MO);
@@ -116,4 +122,8 @@ test('Schmerzverlauf erkennt Besserung und Stillstand', () => {
   assert.equal(P.schmerzVerlauf(reihe(6, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2), am(40)).art, 'besser');
   assert.equal(P.schmerzVerlauf(reihe(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5), am(44)).art, 'gleich');
   assert.equal(P.schmerzVerlauf(reihe(3, 3, 4, 4, 4, 5, 5, 6, 6, 6), am(36)).art, 'schlechter');
+  // Wer kaum etwas spürt, bekommt keinen Rat zum Arztbesuch
+  assert.equal(P.schmerzVerlauf(reihe(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), am(44)).art, 'frei');
+  assert.equal(P.schmerzVerlauf(reihe(0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1), am(44)).art, 'frei');
+  assert.equal(P.schmerzVerlauf(reihe(2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2), am(44)).art, 'gleich');
 });
