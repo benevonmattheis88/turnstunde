@@ -8,6 +8,7 @@ Krafttraining zu Hause mit Kurzhanteln, als Web-App für das iPhone. Eine Stimme
 - **Fortschritt:** Kurve je Übung mit Stufe und bestem Satz, dazu eine für die Beschwerden
 - **Laufen ohne festen Plan:** Erst wer „Heute laufe ich“ antippt, bekommt bis zu drei passende Längen mit Begründung. Sie richten sich nach den eingetragenen Läufen und dem Datum des Halbmarathons, und kein Vorschlag ist mehr als 10 % länger als der längste Lauf der letzten 30 Tage ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)).
 - **Strecken mit Kartenbild:** Zu jeder Länge zeigt die App passende Runden zum Aussuchen. Danach lassen sie sich für heute vormerken oder mit Zeit als gelaufen eintragen. Die Strecken kommen aus einer eigenen Datei, die nur auf dem Gerät liegt. Dieses Projekt enthält keine.
+- **Läufe ein- und ausgeben:** Alte Läufe lassen sich als Datei dazunehmen, ohne dass etwas doppelt vorkommt. Aufbau der Datei: siehe `pruefeLaeufe` in `js/speicher.js`
 - **Krafttraining rund ums Rennen:** Ab zwei Wochen vor dem eingetragenen Lauf wird das Krafttraining kürzer und lässt die Beine aus, die letzten zwei Tage ist Pause. Danach baut es sich wieder auf.
 - **Übung tauschen:** Ersatz für dieselben Muskeln, jederzeit rückgängig
 - **Nackenpause:** drei Minuten lockere Bewegungen für zwischendurch

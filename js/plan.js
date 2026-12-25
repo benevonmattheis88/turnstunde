@@ -10,7 +10,7 @@ export const STANDARD = {
   proWoche: 2, minuten: 20, beine: 'wenig',
   schulter: false, stimme: true, musik: 'eigene', lautstaerke: 0.5, film: 'raum',
   krafttage: null, kalender: true, kraftZeit: '18:00', erinnerung: 30,
-  rennen: null, tausch: {}, zielzeit: null, laengster: null, laengsterAm: null,
+  rennen: null, tausch: {}, zielzeit: null, laengster: null, laengsterAm: null, startort: null,
 };
 
 const TAG = 86400000;

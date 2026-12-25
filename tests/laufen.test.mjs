@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { empfehlung, form, tempo, alsTempo, dauer, beschreibung, beineRuhen, TITEL, GIPFEL } from '../js/laufen.js';
 import { STANDARD, vorschlagTage } from '../js/plan.js';
-import { pruefe, sicherungFaellig } from '../js/speicher.js';
+import { pruefe, sicherungFaellig, laeufeDatei, pruefeLaeufe, fuegeLaeufeHinzu } from '../js/speicher.js';
 import { tagSchluessel } from '../js/kalender.js';
 
 // Erfundene Angaben: Rennen an einem Sonntag.
@@ -82,6 +82,32 @@ test('Tempo und Dauer: aus der Zielzeit, mit eigenen Läufen genauer', () => {
   assert.equal(alsTempo(359.7), '6:00');
 });
 
+test('Liegt der letzte lange Lauf länger zurück, wird erst dieselbe Länge wiederholt', () => {
+  const lang = laeufe => heute(laeufe, { laengster: null }).laeufe.find(l => l.art === 'lang').km;
+  assert.equal(lang([vor(19, 13.5), vor(5, 7)]), 13.5);
+  assert.ok(lang([vor(8, 13.5), vor(5, 7)]) > 13.5);
+});
+
+test('Läufe ohne Zeit zählen für die Vorschläge, aber nicht fürs Tempo', () => {
+  const ohne = vor(3, 10, { minuten: null });
+  assert.equal(dauer(10, e(), [ohne]), 70);
+  assert.equal(dauer(10, e(), [vor(5, 10, { minuten: 60 }), ohne, ohne, ohne, ohne, ohne]), 60);
+  assert.equal(form(e({ laengster: null }), [ohne], tag(HEUTE)).basis, 10);
+});
+
+test('Läufe ausgeben und einlesen: hin und zurück gleich, nichts doppelt, Vorhandenes bleibt', () => {
+  const z = pruefe({ einstellungen: { rennen: RENNEN, zielzeit: 120 }, laeufe: [vor(9, 8.53), vor(3, 5, { minuten: null }), vor(3, 1.2)] });
+  const d = pruefeLaeufe(JSON.parse(JSON.stringify(laeufeDatei(z))));
+  assert.deepEqual(d, { laeufe: z.laeufe, rennen: RENNEN, zielzeit: 120 });
+  assert.deepEqual(fuegeLaeufeHinzu([], d.laeufe), { laeufe: z.laeufe, neu: 3 });
+  assert.deepEqual(fuegeLaeufeHinzu(z.laeufe, d.laeufe), { laeufe: z.laeufe, neu: 0 });
+  // Von Hand gerundet eingetragen: derselbe Lauf. Die eigene Zeit bleibt, die fehlende kommt dazu.
+  const m = fuegeLaeufeHinzu([vor(9, 8.5, { minuten: 61 }), vor(3, 5, { minuten: null })], [vor(9, 8.53), vor(3, 5), vor(2, 5)]);
+  assert.deepEqual([m.neu, m.laeufe.map(l => [l.km, l.minuten])], [1, [[8.5, 61], [5, 35], [5, 35]]]);
+  assert.equal(fuegeLaeufeHinzu([vor(3, 5)], [vor(3, 5), vor(3, 5)]).neu, 1);              // zweimal dieselbe Runde am selben Tag
+  for (const roh of [null, [], {}, { art: 'turnstunde-laeufe' }, { art: 'turnstunde-laeufe', laeufe: [{ datum: '<b>', km: 3 }] }, { version: 1, verlauf: [], laeufe: [vor(3, 5)] }]) assert.equal(pruefeLaeufe(roh), null);
+});
+
 test('Beine ruhen an Lauftagen und nach einem langen Lauf', () => {
   const r = (laeufe, v = null) => beineRuhen(e(), laeufe, v, tag(HEUTE));
   assert.equal(r([]), false);
@@ -93,7 +119,7 @@ test('Beine ruhen an Lauftagen und nach einem langen Lauf', () => {
 test('Speicher: Läufe und der vorgemerkte Lauf werden geprüft, sie zählen fürs Sichern', () => {
   const z = pruefe({ laeufe: [lauf('2027-02-02', 7.129, { strecke: 'runde-1', art: 'lang' }), { datum: 'x', km: 5, minuten: 30 }, { datum: '2027-02-03', km: '<b>', minuten: 3 }, { ...lauf('2027-01-20', 8), gefuehl: '<b>', strecke: '"><b>', art: '<b>' }],
     einstellungen: { zielzeit: 9999, laengster: 'x', laengsterAm: '2027-01-11' }, vorgemerkt: { datum: '2027-02-04', km: 8.8, art: 'zuegig', tempoKm: 3, strecke: 'runde-1' } });
-  assert.deepEqual(z.laeufe, [{ datum: '2027-01-20', km: 8, minuten: 56, gefuehl: 'gut', art: null, strecke: null }, { datum: '2027-02-02', km: 7.13, minuten: 50, gefuehl: 'gut', art: 'lang', strecke: 'runde-1' }]);
+  assert.deepEqual(z.laeufe, [{ datum: '2027-01-20', km: 8, minuten: 56, gefuehl: null, art: null, strecke: null }, { datum: '2027-02-02', km: 7.13, minuten: 50, gefuehl: 'gut', art: 'lang', strecke: 'runde-1' }]);
   assert.deepEqual([z.einstellungen.zielzeit, z.einstellungen.laengster, z.einstellungen.laengsterAm], [240, null, '2027-01-11']);
   assert.deepEqual(z.vorgemerkt, { datum: '2027-02-04', km: 8.8, art: 'zuegig', tempoKm: 3, strecke: 'runde-1' });
   assert.deepEqual(pruefe(JSON.parse(JSON.stringify(z))), z);

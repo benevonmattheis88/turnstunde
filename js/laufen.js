@@ -30,7 +30,7 @@ export const alsZeit = min => `${Math.floor(min / 60)}:${String(min % 60).padSta
 export const alsKm = km => km.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 // So lange dauert es ungefähr: nach den letzten fünf Läufen, sonst nach der Zielzeit. Auf fünf Minuten aufgerundet.
 export function dauer(km, e, laeufe = []) {
-  const eigene = laeufe.slice(-5).map(l => l.minuten * 60 / l.km).sort((a, b) => a - b);
+  const eigene = laeufe.filter(l => l.minuten).slice(-5).map(l => l.minuten * 60 / l.km).sort((a, b) => a - b);
   return Math.ceil(km * (eigene[Math.floor(eigene.length / 2)] ?? tempo(e)?.locker[1] ?? 435) / 300) * 5;
 }
 
@@ -70,6 +70,7 @@ export function empfehlung(e, laeufe, jetzt = new Date()) {
   else if (vor !== null && vor <= 21) weit = f.basis * (vor > 14 ? 0.8 : 0.6);
   else if (vor !== null) weit = Math.min(GIPFEL, f.basis + Math.max(0, GIPFEL - f.basis) / Math.max(1, Math.round((vor - 21) / 7)));
   else weit = f.basis < 15 ? f.basis + 0.5 : f.basis;
+  if (f.seitLang > 14) weit = Math.min(weit, f.basis);                           // nach längerer Pause erst dieselbe Länge wiederholen
   const lang = { art: 'lang', km: Math.min(halb(weit), deckel) };
   const locker = { art: 'locker', km: Math.min(grenze(halb(f.basis * 0.6), 4, 9), deckel) };
   const kurz = { art: 'kurz', km: Math.min(grenze(halb(f.basis * 0.4), 3, 6), deckel) };

@@ -68,6 +68,7 @@ fieldset p { font-size: 15px; color: var(--leise); margin-top: 8px; }
 .uhrzeit input[type=date] { min-width: 158px; }
 .uhrzeit select { appearance: none; text-align-last: center; }
 .uhrzeit input[type=text] { width: 104px; }
+.uhrzeit small { display: block; font-size: 14px; color: var(--leise); }
 .uhrzeit .dauer { display: flex; gap: 14px; align-items: center; white-space: nowrap; }
 .uhrzeit .dauer input { width: 62px; min-width: 0; }
 [hidden] { display: none !important; }

@@ -14,6 +14,14 @@ const LAUFARTEN = ['lang', 'locker', 'kurz', 'zuegig'];
 const kennung = x => (typeof x === 'string' && /^[a-z0-9-]{1,60}$/.test(x) ? x : null);
 const datum = x => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? new Date(x).toISOString() : null);
 
+const nachTag = (a, b) => a.datum.localeCompare(b.datum);
+// Zeit und Gefühl dürfen fehlen, zum Beispiel bei alten Läufen.
+const nurLaeufe = roh => (Array.isArray(roh) ? roh : [])
+  .filter(l => tagText(l?.datum) && Number.isFinite(l.km) && l.km > 0)
+  .map(l => ({ datum: l.datum, km: Math.round(zahl(l.km, 0.1, 100) * 100) / 100, minuten: Number.isFinite(l.minuten) && l.minuten > 0 ? Math.round(zahl(l.minuten, 1, 1200)) : null, gefuehl: wahl(l.gefuehl, ['leicht', 'gut', 'zuviel'], null), art: wahl(l.art, LAUFARTEN, null), strecke: kennung(l.strecke) }))
+  .sort(nachTag);
+const zielMinuten = x => (Number.isFinite(x) ? Math.round(zahl(x, 80, 240)) : null);
+
 // Nimmt nur an, was die App kennt. So kann eine kaputte oder fremde Datei nichts durcheinanderbringen.
 export function pruefe(roh) {
   const z = leer();
@@ -39,7 +47,7 @@ export function pruefe(roh) {
   // Früher richteten sich die Krafttage nach festen Lauftagen. Sie bleiben, wie sie waren, damit sie zum Kalender passen.
   else if (lauftage.length) z.einstellungen.krafttage = vorschlagTage({ proWoche: z.einstellungen.proWoche, lauftage, langerLauf: wahl(e.langerLauf, lauftage, null) });
   z.einstellungen.rennen = tagText(e.rennen); z.einstellungen.laengsterAm = tagText(e.laengsterAm ?? e.laufStart);
-  z.einstellungen.zielzeit = Number.isFinite(e.zielzeit) ? Math.round(zahl(e.zielzeit, 80, 240)) : null;
+  z.einstellungen.zielzeit = zielMinuten(e.zielzeit);
   z.einstellungen.laengster = Number.isFinite(e.laengster) ? zahl(e.laengster, 1, 60) : null;
   z.strecken = pruefeStrecken(roh.strecken);
   z.einstellungen.startort = z.strecken?.strecken.some(s => s.start === e.startort) ? e.startort : null;
@@ -66,10 +74,7 @@ export function pruefe(roh) {
     });
   }
   z.verlauf.sort((a, b) => a.datum.localeCompare(b.datum));
-  z.laeufe = (Array.isArray(roh.laeufe) ? roh.laeufe : [])
-    .filter(l => tagText(l?.datum) && Number.isFinite(l.km) && l.km > 0 && Number.isFinite(l.minuten) && l.minuten > 0)
-    .map(l => ({ datum: l.datum, km: Math.round(zahl(l.km, 0.1, 100) * 100) / 100, minuten: Math.round(zahl(l.minuten, 1, 1200)), gefuehl: wahl(l.gefuehl, ['leicht', 'gut', 'zuviel'], 'gut'), art: wahl(l.art, LAUFARTEN, null), strecke: kennung(l.strecke) }))
-    .sort((a, b) => a.datum.localeCompare(b.datum));
+  z.laeufe = nurLaeufe(roh.laeufe);
   const v = roh.vorgemerkt;
   if (tagText(v?.datum) && Number.isFinite(v.km) && v.km > 0) z.vorgemerkt = { datum: v.datum, km: Math.round(zahl(v.km, 0.5, 100) * 10) / 10, art: wahl(v.art, LAUFARTEN, null), tempoKm: Number.isFinite(v.tempoKm) ? Math.round(zahl(v.tempoKm, 1, 10)) : null, strecke: kennung(v.strecke) };
   z.beschwerden = (Array.isArray(roh.beschwerden) ? roh.beschwerden : [])
@@ -96,10 +101,34 @@ export function sicherungFaellig(z, jetzt = new Date()) {
   return z.gesichert ? jetzt - new Date(z.gesichert) >= 4 * WOCHE : jetzt - new Date(neu[0].datum) >= 2 * WOCHE;
 }
 
+/* ---------- Nur die Läufe als Datei ---------- */
+
+export const laeufeDatei = z => ({ art: 'turnstunde-laeufe', version: 1, rennen: z.einstellungen.rennen, zielzeit: z.einstellungen.zielzeit, laeufe: z.laeufe });
+// Liefert null, wenn es keine Datei mit Läufen ist.
+export function pruefeLaeufe(roh) {
+  if (roh?.art !== 'turnstunde-laeufe') return null;
+  const laeufe = nurLaeufe(roh.laeufe), rennen = tagText(roh.rennen);
+  return laeufe.length || rennen ? { laeufe, rennen, zielzeit: zielMinuten(roh.zielzeit) } : null;
+}
+// Fügt dazu, was noch fehlt. Derselbe Tag und fast dieselbe Länge ist derselbe Lauf: Er bleibt und bekommt nur, was ihm fehlt.
+export function fuegeLaeufeHinzu(da, dazu) {
+  const alle = da.map(l => ({ ...l })), frei = new Set(alle);
+  let neu = 0;
+  for (const l of dazu) {
+    const gleich = [...frei].filter(x => x.datum === l.datum && Math.abs(x.km - l.km) < 0.1).sort((a, b) => Math.abs(a.km - l.km) - Math.abs(b.km - l.km))[0];
+    if (gleich) { frei.delete(gleich); for (const k of ['minuten', 'gefuehl', 'art', 'strecke']) gleich[k] ??= l[k]; } else { alle.push({ ...l }); neu++; }
+  }
+  return { laeufe: alle.sort(nachTag), neu };
+}
+
+/* ---------- Dateien übergeben ---------- */
+
+const tagHeute = () => new Date().toISOString().slice(0, 10);
+export const gibAus = z => uebergib(`turnstunde-${tagHeute()}.json`, { ...z, laufend: null });
+export const gibLaeufeAus = z => uebergib(`turnstunde-laeufe-${tagHeute()}.json`, laeufeDatei(z));
 // Liefert true, wenn die Datei übergeben wurde, und false, wenn man das Teilen abgebrochen hat.
-export async function gibAus(z) {
-  const name = `turnstunde-${new Date().toISOString().slice(0, 10)}.json`;
-  const datei = new File([JSON.stringify({ ...z, laufend: null }, null, 1)], name, { type: 'application/json' });
+async function uebergib(name, inhalt) {
+  const datei = new File([JSON.stringify(inhalt, null, 1)], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [datei] })) {
     try { await navigator.share({ files: [datei] }); return true; } catch (f) { if (f.name === 'AbortError') return false; }
   }
