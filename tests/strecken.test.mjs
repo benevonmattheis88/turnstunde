@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeStrecken, zusatzAb, passende, vorschlaege, rennteile, kilometer, karte, starts } from '../js/strecken.js';
+import { pruefeStrecken, zusatzAb, passende, rennteile, kilometer, karte, vorschau, starts } from '../js/strecken.js';
 import { pruefe } from '../js/speicher.js';
 
 // Erfundene Strecken in einem Ort, den es nicht gibt.
@@ -25,28 +25,30 @@ test('Der Vermerk zu einer Strecke bleibt erhalten', () => {
   assert.deepEqual(d.strecken.map(x => x.zusatz), [null, 'mit Hund', null]);
   assert.equal(zusatzAb(d, 'Turm'), 'mit Hund'); assert.equal(zusatzAb(d, 'Mühle'), null);
 });
-test('Vorgeschlagen wird, was zur geplanten Länge passt', () => {
+const ids = p => p.strecken.map(x => x.id);
+test('Vorgeschlagen wird, was zur Länge passt', () => {
   const d = pruefeStrecken(datei(s('a', 5), s('b', 7), s('c', 7.4), s('d', 11, { start: 'Turm' }), s('e', 10.8), s('f', 14)));
-  assert.deepEqual(passende(d, 7).map(x => x.id), ['b', 'c']);
-  assert.deepEqual(passende(d, 11).map(x => x.id), ['d', 'e']);
-  assert.deepEqual(passende(d, 11, 'Mühle').map(x => x.id), ['e']);
-  assert.deepEqual(passende(d, 30), []);
+  assert.deepEqual(ids(passende(d, 7)), ['b', 'c']);
+  assert.deepEqual(ids(passende(d, 11)), ['d', 'e']);
+  assert.deepEqual(ids(passende(d, 11, { start: 'Mühle' })), ['e']);
+  assert.deepEqual(ids(passende(d, 14, { bis: 13 })), ['d', 'e', 'c']);          // nichts in der Nähe, das kurz genug ist
+  assert.deepEqual([passende(d, 14, { bis: 13 }).genau, passende(d, 14).genau], [false, true]);
+  assert.deepEqual(passende(d, 3, { bis: 3 }), { genau: false, strecken: [] });
   assert.deepEqual(starts(d), ['Mühle', 'Turm']);
 });
 test('Bei gleicher Länge gewinnen mehr Ufer und mehr Rennstrecke, zu lang ist schlechter als zu kurz', () => {
-  const d = pruefeStrecken(datei(s('a', 10, { anteil: 0.2 }), s('b', 10, { anteil: 1 })));
-  assert.equal(passende(d, 10)[0].id, 'b');
-  const u = pruefeStrecken(datei(s('rennen', 10, { anteil: 1, ufer: 0.2 }), s('wasser', 10, { anteil: 0.5, ufer: 0.9 })));
-  assert.equal(passende(u, 10)[0].id, 'wasser');
-  const e = pruefeStrecken(datei(s('lang', 10.6), s('kurz', 9.3)));
-  assert.equal(passende(e, 10)[0].id, 'kurz');
+  const erste = (km, x, ...l) => ids(passende(pruefeStrecken(datei(...l)), km, x))[0];
+  assert.equal(erste(10, {}, s('a', 10, { anteil: 0.2 }), s('b', 10, { anteil: 1 })), 'b');
+  assert.equal(erste(10, {}, s('rennen', 10, { anteil: 1, ufer: 0.2 }), s('wasser', 10, { anteil: 0.5, ufer: 0.9 })), 'wasser');
+  assert.equal(erste(10, {}, s('lang', 10.6), s('kurz', 9.3)), 'kurz');
+  assert.equal(erste(10, { zuletzt: ['a', null] }, s('a', 10), s('b', 10.2)), 'b');                 // Abwechslung
 });
-test('In einer Woche kommt keine Strecke doppelt, kurze Läufe wechseln', () => {
-  const d = pruefeStrecken(datei(s('a', 5), s('b', 5.1), s('c', 5.2), s('l', 12)));
-  const l = [{ art: 'locker', km: 5 }, { art: 'zuegig', km: 5 }, { art: 'lang', km: 12 }];
-  for (let w = 0; w < 6; w++) { const v = vorschlaege(d, l, w).map(x => x.id); assert.equal(new Set(v).size, 3); assert.equal(v[2], 'l'); }
-  assert.notEqual(vorschlaege(d, l, 0)[0].id, vorschlaege(d, l, 1)[0].id);
-  assert.deepEqual(vorschlaege(d, [{ art: 'rennen', km: 21.1 }, { art: 'lang', km: 30 }], 0), [null, null]);
+test('Kleines Kartenbild: Wasser, Strecke und Start, ohne Namen', () => {
+  const d = pruefeStrecken(datei(s('a', 5, { name: '<img src=x>' }))), h = vorschau(d, d.strecken[0]);
+  assert.match(h, /^<svg class="vorschau" viewBox="-?\d+ -?\d+ \d+ \d+" aria-hidden="true">/);
+  assert.ok(h.includes('class="wasser"') && h.includes(d.strecken[0].linie) && h.includes('class="start"') && !/<text|<img/.test(h));
+  const [, , b, hoch] = /viewBox="([^"]+)"/.exec(h)[1].split(' ').map(Number);
+  assert.ok(Math.abs(hoch / b - 0.8) < 0.01);
 });
 test('Kilometerpunkte liegen im richtigen Abstand', () => {
   const [d] = pruefeStrecken(datei(s('a', 4, { linie: '0,0 1000,0 1000,1000 0,1000 0,0' }))).strecken;

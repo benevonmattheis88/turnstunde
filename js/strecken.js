@@ -32,19 +32,12 @@ export const starts = d => [...new Set(d.strecken.map(s => s.start))].sort((a, b
 
 // Beste zuerst: Die Länge zählt am meisten, dann der Anteil am Wasser und auf der Rennstrecke. Zu lang ist schlechter als zu kurz.
 const wert = (s, km) => Math.abs(s.km - km) + (1 - s.ufer) + 0.35 * (1 - s.anteil) + (s.km > km * 1.05 ? 0.5 : 0);
-export function passende(d, km, start = null) {
-  return d.strecken.filter(s => (!start || s.start === start) && Math.abs(s.km - km) <= Math.max(0.8, km * 0.07)).sort((a, b) => wert(a, km) - wert(b, km));
-}
-// Ein Vorschlag je Lauf. Kürzere Läufe wechseln von Woche zu Woche durch, damit es nicht immer dieselbe Runde ist.
-export function vorschlaege(d, laeufe, woche, start = null) {
-  const weg = new Set();
-  return laeufe.map(l => {
-    if (l.art === 'rennen') return null;
-    const p = passende(d, l.km, start).filter(s => !weg.has(s.id)), nah = p.filter(s => Math.abs(s.km - l.km) <= 0.6 && wert(s, l.km) - wert(p[0], l.km) <= 0.5).slice(0, 3);
-    const wahl = l.art === 'lang' || nah.length < 2 ? p[0] : nah[woche % nah.length];
-    if (wahl) weg.add(wahl.id);
-    return wahl ?? null;
-  });
+// bis: weiter soll es nicht gehen. zuletzt: Kennungen der letzten Läufe, damit nicht immer dieselbe Runde vorn steht.
+// genau ist false, wenn nichts zur Länge passt und nur die nächstliegenden Strecken da sind.
+export function passende(d, km, { start = null, bis = Infinity, zuletzt = [] } = {}) {
+  const alle = d.strecken.filter(s => (!start || s.start === start) && s.km <= bis + 0.05), nah = alle.filter(s => Math.abs(s.km - km) <= Math.max(1, km * 0.1) + 0.01);
+  const w = s => wert(s, km) + (zuletzt.includes(s.id) ? 0.6 : 0);
+  return nah.length ? { genau: true, strecken: nah.sort((a, b) => w(a) - w(b)) } : { genau: false, strecken: alle.sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km)).slice(0, 3) };
 }
 // „Kilometer 3 bis 5 und 10 bis 17“
 export const rennteile = s => {
@@ -66,13 +59,26 @@ export function kilometer(s, schritt = 1) {
   });
   return aus;
 }
-export function karte(d, s) {
-  const p = punkte(s.linie), xs = p.map(q => q[0]), ys = p.map(q => q[1]), rand = 260;
+// Ausschnitt um die Strecke herum. von und bis begrenzen das Verhältnis von Höhe zu Breite.
+function ausschnitt(p, von, bis, rand) {
+  const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
   let x = Math.min(...xs) - rand, y = Math.min(...ys) - rand, b = Math.max(...xs) + rand - x, h = Math.max(...ys) + rand - y;
-  const hoch = Math.min(1.25, Math.max(0.6, h / b));                                     // weder Streifen noch Turm
+  const hoch = Math.min(bis, Math.max(von, h / b));
   if (h / b < hoch) { y -= (b * hoch - h) / 2; h = b * hoch; } else if (h / b > hoch) { x -= (h / hoch - b) / 2; b = h / hoch; }
+  return [x, y, b, h];
+}
+const flaeche = r => `M${r.replaceAll(' ', 'L')}Z`;
+
+// Kleines Bild für Listen: nur Wasser, Strecke und Start. Der Name steht daneben, deshalb wird es nicht vorgelesen.
+export const VORSCHAU = 112;         // Breite in Bildpunkten, passend zu css/app.css
+export function vorschau(d, s) {
+  const p = punkte(s.linie), [x, y, b, h] = ausschnitt(p, 0.8, 0.8, 200), e = b / VORSCHAU;
+  return `<svg class="vorschau" viewBox="${[x, y, b, h].map(Math.round).join(' ')}" aria-hidden="true">${d.wasser.map(f => `<path class="wasser" d="${f.map(flaeche).join('')}"/>`).join('')}<polyline class="lauf" points="${s.linie}" stroke-width="${Math.round(2.6 * e)}"/><circle class="start" cx="${p[0][0]}" cy="${p[0][1]}" r="${Math.round(4 * e)}" stroke-width="${Math.round(1.5 * e)}"/></svg>`;
+}
+export function karte(d, s) {
+  const p = punkte(s.linie), [x, y, b, h] = ausschnitt(p, 0.6, 1.25, 260);               // weder Streifen noch Turm
   const e = b / 350, n = v => v.toFixed(1), marken = kilometer(s, s.km > 13 ? 2 : 1);     // e: so viele Meter sind ein Bildpunkt auf dem iPhone
-  const flaeche = r => `M${r.replaceAll(' ', 'L')}Z`, drin = o => o.x > x + 10 * e && o.x < x + b - 10 * e && o.y > y + 16 * e && o.y < y + h - 6 * e;
+  const drin = o => o.x > x + 10 * e && o.x < x + b - 10 * e && o.y > y + 16 * e && o.y < y + h - 6 * e;
   // Ortsnamen: von mehreren Plätzen den nehmen, der Strecke, Kilometer und andere Namen am wenigsten verdeckt.
   const spur = p.slice(1).flatMap((q, i) => { const t = Math.max(1, Math.ceil(Math.hypot(q[0] - p[i][0], q[1] - p[i][1]) / (6 * e))); return Array.from({ length: t }, (_, j) => [p[i][0] + (q[0] - p[i][0]) * j / t, p[i][1] + (q[1] - p[i][1]) * j / t]); });
   const belegt = [];

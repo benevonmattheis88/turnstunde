@@ -4,7 +4,7 @@ import { UEBUNGEN } from '../js/uebungen.js';
 import * as P from '../js/plan.js';
 
 const e = (x = {}) => ({ ...P.STANDARD, ...x });
-const MO = new Date(2027, 0, 4, 18), MI = new Date(2027, 0, 6, 18), SA = new Date(2027, 0, 9, 18), SO = new Date(2027, 0, 10, 18);
+const MO = new Date(2027, 0, 4, 18), MI = new Date(2027, 0, 6, 18), SO = new Date(2027, 0, 10, 18);
 const satz = (ziel, geschafft, reserve = 1, schmerz = false) => ({ ziel, geschafft, reserve, schmerz });
 const zaehle = t => Object.fromEntries(t.uebungen.map(u => [u.id, u.saetze]));
 
@@ -47,12 +47,11 @@ test('A und B wechseln sich ab', () => {
   assert.equal(P.naechsterTyp([{ typ: 'A' }, { typ: 'B' }]), 'A');
 });
 
-test('Beine: nicht rund um den langen Lauf, bei „wenig“ einmal pro Woche', () => {
-  const so = e({ langerLauf: 6 });
-  assert.equal(P.beineErlaubt(so, SA, []), false);
-  assert.equal(P.beineErlaubt(so, SO, []), false);
-  assert.equal(P.beineErlaubt(so, MO, []), false);
-  assert.equal(P.beineErlaubt(so, MI, []), true);
+test('Beine: nicht, wenn sie wegen eines Laufs ruhen, bei „wenig“ einmal pro Woche', () => {
+  assert.equal(P.beineErlaubt(e(), MI, [], true), false);
+  assert.equal(P.beineErlaubt(e(), MI, []), true);
+  const beine = ruhen => P.baueTraining({ einstellungen: e({ minuten: 30, beine: 'normal' }), staende: {}, verlauf: [], jetzt: MI, beineRuhen: ruhen }).uebungen.some(u => u.id === 'kniebeuge');
+  assert.deepEqual([beine(false), beine(true)], [true, false]);
   const war = [{ datum: MO.toISOString(), typ: 'A', uebungen: [{ id: 'kniebeuge' }] }];
   assert.equal(P.beineErlaubt(e(), MI, war), false);
   assert.equal(P.beineErlaubt(e({ beine: 'normal' }), MI, war), true);
@@ -60,7 +59,7 @@ test('Beine: nicht rund um den langen Lauf, bei „wenig“ einmal pro Woche', (
 });
 
 test('Wochentage: nicht am Lauftag, mit Abstand', () => {
-  const t = P.vorschlagTage(e({ proWoche: 2, lauftage: [1, 3, 6], langerLauf: 6 }));
+  const t = P.vorschlagTage({ proWoche: 2, lauftage: [1, 3, 6], langerLauf: 6 });
   assert.equal(t.length, 2);
   assert.ok(!t.some(x => [1, 3, 6].includes(x)), t.join());
   assert.ok(t[1] - t[0] >= 2);

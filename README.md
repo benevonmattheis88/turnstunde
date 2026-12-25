@@ -2,16 +2,16 @@
 
 Krafttraining zu Hause mit Kurzhanteln, als Web-App für das iPhone. Eine Stimme zählt und gibt den Takt vor, das Training passt sich nach jeder Einheit an.
 
-- **Umfang einstellbar:** 1 bis 3 Trainings pro Woche, 10 bis 30 Minuten, abgestimmt auf Lauftage
+- **Umfang einstellbar:** 1 bis 3 Trainings pro Woche, 10 bis 30 Minuten. An Lauftagen und nach langen Läufen bleiben die Beine draußen
 - **Steigerung:** erst mehr Wiederholungen, dann die schwerere Variante
 - **Schwerpunkt Schulter und Nacken** auf Wunsch, ohne Übungen über Kopf
 - **Fortschritt:** Kurve je Übung mit Stufe und bestem Satz, dazu eine für die Beschwerden
-- **Laufplan:** Wochenplan bis zum Halbmarathon aus Datum, Zielzeit und Lauftagen. Er richtet sich nach den eingetragenen Läufen, und kein Lauf wird mehr als 10 % länger als der längste der letzten 30 Tage ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)).
-- **Strecken mit Karte:** Zu jedem Lauf schlägt die App eine passende Runde vor. Die Strecken kommen aus einer eigenen Datei, die nur auf dem Gerät liegt. Dieses Projekt enthält keine.
+- **Laufen ohne festen Plan:** Erst wer „Heute laufe ich“ antippt, bekommt bis zu drei passende Längen mit Begründung. Sie richten sich nach den eingetragenen Läufen und dem Datum des Halbmarathons, und kein Vorschlag ist mehr als 10 % länger als der längste Lauf der letzten 30 Tage ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)).
+- **Strecken mit Kartenbild:** Zu jeder Länge zeigt die App passende Runden zum Aussuchen. Danach lassen sie sich für heute vormerken oder mit Zeit als gelaufen eintragen. Die Strecken kommen aus einer eigenen Datei, die nur auf dem Gerät liegt. Dieses Projekt enthält keine.
 - **Krafttraining rund ums Rennen:** Ab zwei Wochen vor dem eingetragenen Lauf wird das Krafttraining kürzer und lässt die Beine aus, die letzten zwei Tage ist Pause. Danach baut es sich wieder auf.
 - **Übung tauschen:** Ersatz für dieselben Muskeln, jederzeit rückgängig
 - **Nackenpause:** drei Minuten lockere Bewegungen für zwischendurch
-- **Kalender:** Kraft- und Lauftrainings einer Woche mit Erinnerung in den iPhone-Kalender übernehmen
+- **Kalender:** Krafttrainings einer Woche mit Erinnerung in den iPhone-Kalender übernehmen
 - **Ohne Konto:** Alle Trainingsdaten bleiben auf dem Gerät und lassen sich als Datei sichern. Die App erinnert alle vier Wochen daran.
 
 Die App ersetzt keine ärztliche Beratung.
@@ -32,8 +32,8 @@ npm test
 
 - `js/uebungen.js`: Übungen, Stufen und Takt
 - `js/plan.js`: Trainingsplan, Steigerung, Halbmarathon und Tausch
-- `js/laufplan.js`: Laufplan, Tempo und Abgleich mit den eingetragenen Läufen
-- `js/strecken.js`: Streckendatei prüfen, Vorschläge und Karte. Aufbau der Datei: siehe `pruefeStrecken` und `tests/strecken.test.mjs`
+- `js/laufen.js`: Vorschläge für einen Lauf am selben Tag, Tempo und Dauer
+- `js/strecken.js`: Streckendatei prüfen, passende Strecken, Karte und Vorschaubild. Aufbau der Datei: siehe `pruefeStrecken` und `tests/strecken.test.mjs`
 - `js/diagramm.js`: Kurven als SVG
 - `js/ablauf.js`: Ablauf eines Trainings
 - `js/kalender.js`: Termine einer Woche als Kalenderdatei. `kalender.html` übergibt sie in Safari, weil Home-Bildschirm-Apps das nicht zuverlässig können.

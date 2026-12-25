@@ -6,7 +6,7 @@ import { pruefe, sicherungFaellig } from '../js/speicher.js';
 import { woche, tagSchluessel } from '../js/kalender.js';
 
 const e = (x = {}) => ({ ...P.STANDARD, ...x });
-const lauf = { rennen: '2027-05-09', lauftage: [1, 3, 6], langerLauf: 6 };        // ein Sonntag
+const lauf = { rennen: '2027-05-09' };        // ein Sonntag
 const am = n => new Date(2027, 4, 9 + n, 18);
 const plan = (x, n, verlauf = []) => P.baueTraining({ einstellungen: e({ ...lauf, ...x }), staende: {}, verlauf, jetzt: am(n) });
 const saetze = t => Object.fromEntries(t.uebungen.map(u => [u.id, u.saetze]));
@@ -43,7 +43,7 @@ test('Halbmarathon: Ziele steigen nicht, sinken aber weiter', () => {
 test('Halbmarathon im Kalender: Pause, kürzere Termine, am Tag selbst nichts', () => {
   const x = e({ ...lauf, minuten: 30 }), kraft = [0, 4];
   const w = woche(x, kraft, new Date(2027, 4, 3, 8), null, t => { const p = P.laufphase(x, t); return p?.pause ? 0 : Math.min(x.minuten, p?.hoechstens ?? 99); });
-  assert.deepEqual(w.termine.map(t => `${tagSchluessel(t.start).slice(5)} ${t.art} ${t.minuten}`), ['05-03 kraft 10', '05-04 lauf 45', '05-06 lauf 45']);
+  assert.deepEqual(w.termine.map(t => `${tagSchluessel(t.start).slice(5)} ${t.minuten}`), ['05-03 10']);
 });
 
 test('Schulterheben steht mit Schwerpunkt in beiden Trainings', () => {

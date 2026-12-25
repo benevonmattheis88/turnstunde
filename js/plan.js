@@ -7,10 +7,10 @@ export const WECHSEL = 6;       // Seitenwechsel bei einseitigen Übungen
 export const TEST_MAX = 5;      // so viele Wiederholungen über dem Ziel, bis ein Testsatz endet
 
 export const STANDARD = {
-  proWoche: 2, minuten: 20, lauftage: [], langerLauf: null, beine: 'wenig',
+  proWoche: 2, minuten: 20, beine: 'wenig',
   schulter: false, stimme: true, musik: 'eigene', lautstaerke: 0.5, film: 'raum',
-  krafttage: null, kalender: true, kraftZeit: '18:00', laufZeit: '18:00', laufMinuten: 45, langZeit: '10:00', langMinuten: 90, erinnerung: 30,
-  rennen: null, tausch: {}, zielzeit: null, laengster: null, laufStart: null,
+  krafttage: null, kalender: true, kraftZeit: '18:00', erinnerung: 30,
+  rennen: null, tausch: {}, zielzeit: null, laengster: null, laengsterAm: null,
 };
 
 const TAG = 86400000;
@@ -55,12 +55,9 @@ export function satzSekunden(id, stand) {
   return s.seiten === 2 ? 2 * eine + WECHSEL : eine;
 }
 
-export function beineErlaubt(e, jetzt, verlauf) {
-  if (e.beine === 'aus') return false;
-  if (e.langerLauf !== null) {
-    const abstand = (wochentag(jetzt) - e.langerLauf + 7) % 7;
-    if (abstand === 0 || abstand === 1 || abstand === 6) return false;
-  }
+// ruhen: Die Beine sind wegen eines Laufs heute nicht dran, siehe beineRuhen in laufen.js.
+export function beineErlaubt(e, jetzt, verlauf, ruhen = false) {
+  if (e.beine === 'aus' || ruhen) return false;
   if (e.beine === 'wenig') {
     return !inDieserWoche(verlauf, jetzt).some(v => v.uebungen.some(x => UEBUNGEN[x.id]?.gruppe === 'beine'));
   }
@@ -105,10 +102,10 @@ export const naechsterTyp = verlauf => (verlauf.length && verlauf[verlauf.length
 
 const HOECHSTENS = 4;           // Sätze je Übung, auch wenn zwei Plätze durch einen Tausch dieselbe bekommen
 
-export function baueTraining({ einstellungen: e, staende, verlauf, jetzt = new Date(), minuten: wunsch = e.minuten }) {
+export function baueTraining({ einstellungen: e, staende, verlauf, jetzt = new Date(), minuten: wunsch = e.minuten, beineRuhen = false }) {
   const typ = naechsterTyp(verlauf), phase = laufphase(e, jetzt);
   const minuten = phase ? Math.min(wunsch, phase.hoechstens) : wunsch;
-  const mitBeinen = minuten > 10 && !phase && beineErlaubt(e, jetzt, verlauf);
+  const mitBeinen = minuten > 10 && !phase && beineErlaubt(e, jetzt, verlauf, beineRuhen);
   const aufwaermen = minuten <= 10 ? 60 : minuten <= 15 ? 120 : 180;
   let rest = minuten * 60 - aufwaermen;
   const anzahl = new Map();
@@ -156,15 +153,16 @@ export function baueTraining({ einstellungen: e, staende, verlauf, jetzt = new D
 
 /* ---------- Vorschlag für die Wochentage ---------- */
 
-export function vorschlagTage(e) {
+// lauftage und langerLauf stehen nur noch in älteren Speicherständen, siehe speicher.js.
+export function vorschlagTage({ proWoche, lauftage = [], langerLauf = null }) {
   let beste = null;
   const waehle = (ab, tage) => {
-    if (tage.length === e.proWoche) {
+    if (tage.length === proWoche) {
       let p = 0;
       for (const t of tage) {
-        if (e.lauftage.includes(t)) p -= 3;
-        if (t === e.langerLauf) p -= 10;
-        if (e.langerLauf !== null && (t + 1) % 7 === e.langerLauf) p -= 2;
+        if (lauftage.includes(t)) p -= 3;
+        if (t === langerLauf) p -= 10;
+        if (langerLauf !== null && (t + 1) % 7 === langerLauf) p -= 2;
       }
       if (tage.length > 1) {
         const luecken = tage.map((t, i) => ((tage[(i + 1) % tage.length] - t + 7) % 7) || 7);

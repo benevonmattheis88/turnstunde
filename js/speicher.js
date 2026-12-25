@@ -1,15 +1,17 @@
 // Alles bleibt auf dem Gerät: ein JSON-Eintrag im Browserspeicher, dazu Sichern und Einlesen als Datei.
-import { STANDARD } from './plan.js';
+import { STANDARD, vorschlagTage } from './plan.js';
 import { UEBUNGEN, ERSATZ } from './uebungen.js';
 import { pruefeStrecken } from './strecken.js';
 
 const SCHLUESSEL = 'turnstunde.v1';
-const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], laeufe: [], beschwerden: [], strecken: null, laufend: null, kalenderBis: null, gesichert: null, spaeter: null });
+const leer = () => ({ version: 1, eingerichtet: false, einstellungen: { ...STANDARD }, staende: {}, verlauf: [], laeufe: [], beschwerden: [], strecken: null, vorgemerkt: null, laufend: null, kalenderBis: null, gesichert: null, spaeter: null });
 
 const zahl = (x, a, b, sonst) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : sonst);
 const wahl = (x, liste, sonst) => (liste.includes(x) ? x : sonst);
 const uhrzeit = (x, sonst) => (typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : sonst);
 const tagText = x => (typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) ? x : null);
+const LAUFARTEN = ['lang', 'locker', 'kurz', 'zuegig'];
+const kennung = x => (typeof x === 'string' && /^[a-z0-9-]{1,60}$/.test(x) ? x : null);
 const datum = x => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? new Date(x).toISOString() : null);
 
 // Nimmt nur an, was die App kennt. So kann eine kaputte oder fremde Datei nichts durcheinanderbringen.
@@ -21,8 +23,6 @@ export function pruefe(roh) {
   z.einstellungen = {
     proWoche: wahl(e.proWoche, [1, 2, 3], STANDARD.proWoche),
     minuten: wahl(e.minuten, [10, 15, 20, 30], STANDARD.minuten),
-    lauftage: Array.isArray(e.lauftage) ? [0, 1, 2, 3, 4, 5, 6].filter(t => e.lauftage.includes(t)) : [],
-    langerLauf: wahl(e.langerLauf, [0, 1, 2, 3, 4, 5, 6], null),
     beine: wahl(e.beine, ['aus', 'wenig', 'normal'], STANDARD.beine),
     schulter: e.schulter === true,
     stimme: e.stimme !== false,
@@ -30,13 +30,15 @@ export function pruefe(roh) {
     lautstaerke: zahl(e.lautstaerke, 0, 1, STANDARD.lautstaerke),
     film: wahl(e.film, ['flach', 'raum'], STANDARD.film),
     krafttage: null, kalender: e.kalender !== false,
-    kraftZeit: uhrzeit(e.kraftZeit, STANDARD.kraftZeit), laufZeit: uhrzeit(e.laufZeit, STANDARD.laufZeit), langZeit: uhrzeit(e.langZeit, STANDARD.langZeit),
-    laufMinuten: wahl(e.laufMinuten, [30, 45, 60, 75], STANDARD.laufMinuten), langMinuten: wahl(e.langMinuten, [60, 90, 120, 150], STANDARD.langMinuten),
+    kraftZeit: uhrzeit(e.kraftZeit, STANDARD.kraftZeit),
     erinnerung: wahl(e.erinnerung, [15, 30, 60, 120, null], STANDARD.erinnerung),
   };
-  const tage = Array.isArray(e.krafttage) ? [0, 1, 2, 3, 4, 5, 6].filter(t => e.krafttage.includes(t)) : [];
+  const wochentage = x => (Array.isArray(x) ? [0, 1, 2, 3, 4, 5, 6].filter(t => x.includes(t)) : []);
+  const tage = wochentage(e.krafttage), lauftage = wochentage(e.lauftage);
   if (tage.length === z.einstellungen.proWoche) z.einstellungen.krafttage = tage;
-  z.einstellungen.rennen = tagText(e.rennen); z.einstellungen.laufStart = tagText(e.laufStart);
+  // Früher richteten sich die Krafttage nach festen Lauftagen. Sie bleiben, wie sie waren, damit sie zum Kalender passen.
+  else if (lauftage.length) z.einstellungen.krafttage = vorschlagTage({ proWoche: z.einstellungen.proWoche, lauftage, langerLauf: wahl(e.langerLauf, lauftage, null) });
+  z.einstellungen.rennen = tagText(e.rennen); z.einstellungen.laengsterAm = tagText(e.laengsterAm ?? e.laufStart);
   z.einstellungen.zielzeit = Number.isFinite(e.zielzeit) ? Math.round(zahl(e.zielzeit, 80, 240)) : null;
   z.einstellungen.laengster = Number.isFinite(e.laengster) ? zahl(e.laengster, 1, 60) : null;
   z.strecken = pruefeStrecken(roh.strecken);
@@ -66,8 +68,10 @@ export function pruefe(roh) {
   z.verlauf.sort((a, b) => a.datum.localeCompare(b.datum));
   z.laeufe = (Array.isArray(roh.laeufe) ? roh.laeufe : [])
     .filter(l => tagText(l?.datum) && Number.isFinite(l.km) && l.km > 0 && Number.isFinite(l.minuten) && l.minuten > 0)
-    .map(l => ({ datum: l.datum, km: Math.round(zahl(l.km, 0.1, 100) * 100) / 100, minuten: Math.round(zahl(l.minuten, 1, 1200)), gefuehl: wahl(l.gefuehl, ['leicht', 'gut', 'zuviel'], 'gut') }))
+    .map(l => ({ datum: l.datum, km: Math.round(zahl(l.km, 0.1, 100) * 100) / 100, minuten: Math.round(zahl(l.minuten, 1, 1200)), gefuehl: wahl(l.gefuehl, ['leicht', 'gut', 'zuviel'], 'gut'), art: wahl(l.art, LAUFARTEN, null), strecke: kennung(l.strecke) }))
     .sort((a, b) => a.datum.localeCompare(b.datum));
+  const v = roh.vorgemerkt;
+  if (tagText(v?.datum) && Number.isFinite(v.km) && v.km > 0) z.vorgemerkt = { datum: v.datum, km: Math.round(zahl(v.km, 0.5, 100) * 10) / 10, art: wahl(v.art, LAUFARTEN, null), tempoKm: Number.isFinite(v.tempoKm) ? Math.round(zahl(v.tempoKm, 1, 10)) : null, strecke: kennung(v.strecke) };
   z.beschwerden = (Array.isArray(roh.beschwerden) ? roh.beschwerden : [])
     .filter(b => datum(b?.datum) && Number.isFinite(b.wert))
     .map(b => ({ datum: datum(b.datum), wert: Math.round(zahl(b.wert, 0, 10, 0)) }));
