@@ -165,9 +165,16 @@ def baue(u):
             T["G" + n] = objekt("hantel", bm, stoff("#22324a", .35), False)
         if "nacken" in rot:                     # Trapezmuskel vom Hals zur Schulter
             T["N" + n] = glied(.18, .046, .034, voll)
-    if "sack" in u["f"](0, "r"):
-        T["sack"] = quader((0, 0, -.01), (.17, .28, .30), stoff(S.LINIE, .8), .045)
-        T["griff"] = huelle([((0, -.05, 0), .014), ((0, .05, 0), .014)], stoff("#b88f16", .8))
+    probe = u["f"](0, "r")
+    if "sack" in probe:
+        T["sack"], gurt = quader((0, 0, -.01), (.17, .28, .30), stoff(S.LINIE, .8), .045), stoff("#b88f16", .8)
+        if "griff" in probe:
+            T["griff"] = huelle([((0, -.05, 0), .014), ((0, .05, 0), .014)], gurt)
+        else:                                   # Gurte in den Koordinaten des Brustkorbs
+            for s in (-1, 1):
+                w = [(-.11, s * .09, .31), (-.02, s * .10, .365), (.075, s * .10, .32), (.118, s * .10, .20), (.075, s * .155, .10), (-.05, s * .15, .05), (-.11, s * .11, .04)]
+                for i in range(len(w) - 1):
+                    T[f"gurt{s}{i}"] = huelle([(w[i], .015), (w[i + 1], .015)], gurt)
     x0, x1, z = S.matte(u)
     quader(((x0 + x1) / 2, 0, -.01), (x1 - x0, 2 * z, .02), stoff(S.MATTE, .8), .008)
     for m, g, farbe in u["teile"]:
@@ -188,7 +195,7 @@ def baue(u):
 
 
 def stelle(T, u, p):
-    p = {k: P3(q) for k, q in p.items()}
+    p = {k: P3(q) for k, q in p.items() if k != "ruecken"}
     h, t, s, vorn = p["huefte"], p["taille"], p["schulter"], p["vorn"]
     quer = p["quer"]
     v1 = quer.cross(t - h)
@@ -207,7 +214,13 @@ def stelle(T, u, p):
             o = (p["hr"] + p["hl"]) / 2 if u["eine"] else p["h" + n]
             lage(T["G" + n], o, o + p["a" + n], Vector((0, 0, 1)))
     if "sack" in T:
-        T["sack"].matrix_world = Matrix.Translation(p["sack"]); T["griff"].matrix_world = Matrix.Translation((p["hr"] + p["hl"]) / 2 - Vector((0, 0, .03)))
+        auf, sv = p.get("sackauf", Vector((0, 0, 1))), p.get("sackvorn", Vector((1, 0, 0)))
+        lage(T["sack"], p["sack"], p["sack"] + auf, sv)
+        if "griff" in T:
+            lage(T["griff"], p["griff"] - .03 * auf, p["griff"] + auf, sv)
+        for g in T:
+            if g.startswith("gurt"):
+                T[g].matrix_world = T["brust"].matrix_world.copy()
 
 
 zuletzt = None

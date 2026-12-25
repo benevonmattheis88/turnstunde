@@ -1,5 +1,7 @@
 // Alle Übungen mit ihren Stufen. Jede Stufe ist etwas schwerer als die davor.
 // takt: Abschnitte einer Wiederholung. pegel sagt, wo das Gewicht (oder der Körper) am Ende steht: 1 oben, 0 unten.
+// film: Nummer des Films, wenn sich mehrere Stufen einen teilen. Sonst hat jede Stufe ihren eigenen.
+// Steht im Gerät ein Gewicht in kg, geht die Stufe nur mit Hanteln oder Rucksack.
 
 const zug = (hoch, halten, ab) => [
   { name: 'Hoch', s: hoch, pegel: 1 },
@@ -28,6 +30,9 @@ export const UEBUNGEN = {
       { name: 'auf den Füßen', geraet: 'Matte', min: 6, max: 15, takt: druck(2, 0, 1) },
       { name: 'auf den Füßen, langsam', geraet: 'Matte', min: 6, max: 12, takt: druck(4, 1, 1) },
       { name: 'Füße erhöht', geraet: 'Matte und stabiler Stuhl', min: 6, max: 15, takt: druck(3, 0, 1) },
+      { name: 'Füße erhöht, langsam', geraet: 'Matte und stabiler Stuhl', min: 6, max: 12, takt: druck(4, 1, 1) },
+      { name: 'mit Rucksack, 10 kg', geraet: 'Matte und Rucksack mit 10 kg', min: 6, max: 15, takt: druck(2, 0, 1) },
+      { name: 'mit Rucksack, 16 kg', geraet: 'Matte und Rucksack mit 16 kg', min: 6, max: 15, takt: druck(2, 0, 1), film: 7 },
     ],
   },
   rudern: {
@@ -40,9 +45,12 @@ export const UEBUNGEN = {
     achte: 'Der Nacken bleibt lang, der Blick geht schräg vor dir auf den Boden.',
     stufen: [
       { name: 'beide Arme', geraet: '2 × 5 kg', min: 10, max: 15, takt: zug(1, 1, 2) },
-      { name: 'ein Arm, abgestützt', geraet: '5 kg und Stuhl', seiten: 2, min: 10, max: 15, takt: zug(1, 1, 3) },
-      { name: 'ein Arm, langsam', geraet: '5 kg und Stuhl', seiten: 2, min: 10, max: 15, takt: zug(1, 2, 4) },
-      { name: 'mit Rucksack', geraet: 'Rucksack mit Büchern, etwa 10 kg', min: 8, max: 15, takt: zug(1, 1, 3) },
+      { name: 'ein Arm, abgestützt', geraet: '5 kg und stabiler Stuhl', seiten: 2, min: 10, max: 15, takt: zug(1, 1, 3) },
+      { name: 'ein Arm, langsam', geraet: '5 kg und stabiler Stuhl', seiten: 2, min: 8, max: 12, takt: zug(1, 2, 4) },
+      { name: 'ein Arm mit Rucksack, 8 kg', geraet: 'Rucksack mit 8 kg und stabiler Stuhl', seiten: 2, min: 8, max: 15, takt: zug(1, 1, 2), film: 4 },
+      { name: 'ein Arm mit Rucksack, 10 kg', geraet: 'Rucksack mit 10 kg und stabiler Stuhl', seiten: 2, min: 8, max: 15, takt: zug(1, 1, 2) },
+      { name: 'ein Arm mit Rucksack, 13 kg', geraet: 'Rucksack mit 13 kg und stabiler Stuhl', seiten: 2, min: 8, max: 15, takt: zug(1, 1, 2), film: 4 },
+      { name: 'ein Arm mit Rucksack, 16 kg', geraet: 'Rucksack mit 16 kg und stabiler Stuhl', seiten: 2, min: 8, max: 15, takt: zug(1, 1, 2), film: 4 },
     ],
   },
   reverseflys: {
@@ -58,6 +66,7 @@ export const UEBUNGEN = {
       { name: 'mit 2 kg', geraet: '2 × 2 kg', min: 8, max: 15, takt: zug(1, 1, 2) },
       { name: 'mit 2 kg, lange halten', geraet: '2 × 2 kg', min: 8, max: 15, takt: zug(1, 3, 3) },
       { name: 'mit 5 kg', geraet: '2 × 5 kg', min: 6, max: 12, takt: zug(1, 1, 3) },
+      { name: 'mit 5 kg, lange halten', geraet: '2 × 5 kg', min: 6, max: 12, takt: zug(1, 3, 3) },
     ],
   },
   schulterheben: {
@@ -72,7 +81,10 @@ export const UEBUNGEN = {
       { name: 'mit 2 kg', geraet: '2 × 2 kg', min: 10, max: 15, takt: zug(1, 1, 2) },
       { name: 'mit 5 kg', geraet: '2 × 5 kg', min: 10, max: 15, takt: zug(1, 1, 2) },
       { name: 'mit 5 kg, lange halten', geraet: '2 × 5 kg', min: 10, max: 15, takt: zug(1, 3, 3) },
-      { name: 'mit Rucksack in beiden Händen', geraet: 'Rucksack, etwa 12 kg', min: 10, max: 15, takt: zug(1, 2, 3) },
+      { name: 'mit Rucksack, 13 kg', geraet: 'Rucksack mit 13 kg', min: 10, max: 15, takt: zug(1, 2, 3) },
+      { name: 'mit Rucksack, 16 kg', geraet: 'Rucksack mit 16 kg', min: 10, max: 15, takt: zug(1, 2, 3), film: 3 },
+      { name: 'mit Rucksack, 19 kg', geraet: 'Rucksack mit 19 kg', min: 10, max: 15, takt: zug(1, 2, 3), film: 3 },
+      { name: 'mit Rucksack, 19 kg, lange halten', geraet: 'Rucksack mit 19 kg', min: 8, max: 12, takt: zug(1, 4, 3) },
     ],
   },
   schraegheben: {
@@ -88,6 +100,7 @@ export const UEBUNGEN = {
       { name: 'mit 2 kg', geraet: '2 × 2 kg', min: 8, max: 15, takt: zug(2, 0, 2) },
       { name: 'mit 2 kg, langsam', geraet: '2 × 2 kg', min: 8, max: 15, takt: zug(2, 1, 4) },
       { name: 'mit 5 kg', geraet: '2 × 5 kg', min: 6, max: 12, takt: zug(2, 0, 3) },
+      { name: 'mit 5 kg, langsam', geraet: '2 × 5 kg', min: 6, max: 12, takt: zug(2, 1, 4) },
     ],
   },
   aussenrotation: {
@@ -101,7 +114,8 @@ export const UEBUNGEN = {
     stufen: [
       { name: 'ohne Gewicht', geraet: 'Matte', seiten: 2, min: 10, max: 15, takt: zug(1, 0, 2) },
       { name: 'mit 2 kg', geraet: '2 kg und Matte', seiten: 2, min: 8, max: 15, takt: zug(1, 0, 2) },
-      { name: 'mit 2 kg, langsam', geraet: '2 kg und Matte', seiten: 2, min: 8, max: 15, takt: zug(1, 1, 4) },
+      { name: 'mit 2 kg, langsam', geraet: '2 kg und Matte', seiten: 2, min: 8, max: 12, takt: zug(1, 1, 4) },
+      { name: 'mit 2 kg, lange halten', geraet: '2 kg und Matte', seiten: 2, min: 6, max: 10, takt: zug(1, 3, 4) },
     ],
   },
   schulterdruecken: {
@@ -130,6 +144,8 @@ export const UEBUNGEN = {
       { name: 'mit 2 kg', geraet: '2 × 2 kg', min: 10, max: 15, takt: zug(1, 0, 2) },
       { name: 'mit 5 kg', geraet: '2 × 5 kg', min: 6, max: 15, takt: zug(1, 0, 2) },
       { name: 'mit 5 kg, langsam', geraet: '2 × 5 kg', min: 6, max: 15, takt: zug(1, 1, 4) },
+      { name: 'mit Rucksack, 13 kg', geraet: 'Rucksack mit 13 kg', min: 6, max: 15, takt: zug(1, 0, 2) },
+      { name: 'mit Rucksack, 16 kg', geraet: 'Rucksack mit 16 kg', min: 6, max: 15, takt: zug(1, 0, 2), film: 3 },
     ],
   },
   engliegestuetz: {
@@ -144,6 +160,8 @@ export const UEBUNGEN = {
       { name: 'Hände erhöht', geraet: 'stabile Tischkante oder Sofalehne', min: 8, max: 15, takt: druck(2, 0, 1) },
       { name: 'auf den Knien', geraet: 'Matte', min: 6, max: 15, takt: druck(2, 0, 1) },
       { name: 'auf den Füßen', geraet: 'Matte', min: 5, max: 15, takt: druck(2, 0, 1) },
+      { name: 'auf den Füßen, langsam', geraet: 'Matte', min: 5, max: 12, takt: druck(4, 1, 1) },
+      { name: 'mit Rucksack, 10 kg', geraet: 'Matte und Rucksack mit 10 kg', min: 5, max: 15, takt: druck(2, 0, 1) },
     ],
   },
   plank: {
@@ -158,6 +176,8 @@ export const UEBUNGEN = {
       { name: 'auf den Knien', geraet: 'Matte', min: 20, max: 45 },
       { name: 'auf den Füßen', geraet: 'Matte', min: 20, max: 60 },
       { name: 'ein Fuß angehoben', geraet: 'Matte', min: 20, max: 60 },
+      { name: 'mit Rucksack, 8 kg', geraet: 'Matte und Rucksack mit 8 kg', min: 20, max: 60 },
+      { name: 'mit Rucksack, 13 kg', geraet: 'Matte und Rucksack mit 13 kg', min: 20, max: 60, film: 3 },
     ],
   },
   seitstuetz: {
@@ -185,7 +205,8 @@ export const UEBUNGEN = {
     stufen: [
       { name: 'nur Beine', geraet: 'Matte', min: 10, max: 16, takt: druck(2, 0, 1) },
       { name: 'Arm und Gegenbein', geraet: 'Matte', min: 10, max: 16, takt: druck(2, 0, 1) },
-      { name: 'Arm und Gegenbein, langsam', geraet: 'Matte', min: 10, max: 16, takt: druck(3, 2, 2) },
+      { name: 'Arm und Gegenbein, langsam', geraet: 'Matte', min: 8, max: 12, takt: druck(3, 2, 2) },
+      { name: 'mit 2 kg in den Händen', geraet: '2 × 2 kg und Matte', min: 8, max: 12, takt: druck(3, 2, 2) },
     ],
   },
   situps: {
@@ -231,7 +252,103 @@ export const UEBUNGEN = {
       { name: 'auf einem Bein', geraet: '2 × 5 kg', seiten: 2, min: 6, max: 12, takt: druck(3, 0, 1) },
     ],
   },
+
+  /* Für Tage ohne Hanteln. Sie brauchen nur Boden, Wand oder Stuhl und haben eigene Stufen. */
+  ellbogendruck: {
+    name: 'Ellbogendrücken', gruppe: 'ruecken', muskeln: 'Oberer Rücken, hintere Schulter', start: 0, ohne: true,
+    schritte: [
+      'Auf den Rücken legen, die Oberarme liegen neben dem Körper, die Fäuste zeigen nach oben.',
+      'Ellbogen in den Boden drücken, bis sich Schultern und oberer Rücken heben.',
+      'Schulterblätter zusammenziehen, dann langsam ablegen.',
+    ],
+    achte: 'Das Kinn leicht einziehen. Die Kraft kommt aus den Ellbogen, nicht aus dem Kopf.',
+    stufen: [
+      { name: 'Füße aufgestellt', geraet: 'Matte', min: 8, max: 15, takt: zug(1, 1, 2) },
+      { name: 'Füße aufgestellt, lange halten', geraet: 'Matte', min: 8, max: 12, takt: zug(1, 3, 3) },
+      { name: 'ganzer Körper gestreckt', geraet: 'Matte', min: 6, max: 15, takt: zug(1, 1, 2) },
+      { name: 'ganzer Körper gestreckt, lange halten', geraet: 'Matte', min: 6, max: 12, takt: zug(1, 3, 3) },
+    ],
+  },
+  kobra: {
+    name: 'Brustheben in Bauchlage', gruppe: 'ruecken', muskeln: 'Zwischen und unter den Schulterblättern, Rückenstrecker', start: 0, ohne: true,
+    schritte: [
+      'Auf den Bauch legen, die Stirn knapp über dem Boden, die Arme neben dem Körper.',
+      'Brust und Hände ein paar Zentimeter heben, die Schulterblätter nach hinten und unten ziehen.',
+      'Kurz halten und langsam ablegen.',
+    ],
+    achte: 'Der Blick bleibt auf dem Boden. Zwickt der untere Rücken, weniger hoch heben.',
+    stufen: [
+      { name: 'Arme am Körper', geraet: 'Matte', min: 8, max: 15, takt: zug(1, 1, 2) },
+      { name: 'Arme am Körper, lange halten', geraet: 'Matte', min: 8, max: 12, takt: zug(1, 4, 2) },
+      { name: 'Ellbogen auf Schulterhöhe', geraet: 'Matte', min: 8, max: 12, takt: zug(1, 3, 2) },
+    ],
+  },
+  armheben: {
+    name: 'Arme heben in Bauchlage', gruppe: 'schulter', muskeln: 'Hintere Schulter, zwischen den Schulterblättern', start: 0, ohne: true,
+    schritte: [
+      'Auf den Bauch legen, die Stirn liegt auf einem Handtuch, die Arme zur Seite.',
+      'Beide Arme heben, die Daumen zeigen zur Decke.',
+      'Kurz halten und langsam senken, ohne ganz abzulegen.',
+    ],
+    achte: 'Aus den Schulterblättern heben. Die Schultern bleiben weg von den Ohren.',
+    stufen: [
+      { name: 'Ellbogen gebeugt', geraet: 'Matte', min: 10, max: 15, takt: zug(1, 1, 2) },
+      { name: 'Arme gestreckt', geraet: 'Matte', min: 10, max: 15, takt: zug(1, 1, 2) },
+      { name: 'Arme gestreckt, lange halten', geraet: 'Matte', min: 8, max: 12, takt: zug(1, 4, 3) },
+    ],
+  },
+  wanddruck: {
+    name: 'Handrücken gegen die Wand', gruppe: 'schulter', muskeln: 'Tiefe Schultermuskeln, die das Gelenk führen', start: 0, zeit: true, ohne: true,
+    schritte: [
+      'Seitlich neben eine Wand stellen, den Ellbogen am Körper, im rechten Winkel.',
+      'Den Handrücken nach außen gegen die Wand drücken, ohne dass sich der Arm bewegt.',
+      'Druck halten und ruhig weiteratmen, dann die andere Seite.',
+    ],
+    achte: 'Nur so fest, dass nichts wehtut. Die Schulter bleibt unten.',
+    stufen: [
+      { name: 'mit halber Kraft', geraet: 'Wand', seiten: 2, min: 15, max: 30 },
+      { name: 'mit viel Kraft', geraet: 'Wand', seiten: 2, min: 15, max: 40, film: 0 },
+    ],
+  },
+  ausfallschritt: {
+    name: 'Kniebeuge im Ausfallschritt', gruppe: 'beine', muskeln: 'Oberschenkel, Po', start: 0, ohne: true,
+    schritte: [
+      'Einen großen Schritt nach vorn stellen, der Oberkörper bleibt aufrecht.',
+      'Das hintere Knie langsam Richtung Boden senken.',
+      'Über den ganzen vorderen Fuß hochdrücken.',
+    ],
+    achte: 'Das vordere Knie zeigt in Richtung der Zehen. Wackelt es, eine Hand an die Wand legen.',
+    stufen: [
+      { name: 'beide Füße am Boden', geraet: 'kein Gerät', seiten: 2, min: 8, max: 15, takt: druck(2, 0, 1) },
+      { name: 'beide Füße am Boden, langsam', geraet: 'kein Gerät', seiten: 2, min: 6, max: 12, takt: druck(4, 1, 1) },
+      { name: 'hinterer Fuß erhöht', geraet: 'stabiler Stuhl', seiten: 2, min: 6, max: 15, takt: druck(3, 0, 1) },
+    ],
+  },
+  bruecke: {
+    name: 'Beckenheben', gruppe: 'beine', muskeln: 'Po, hintere Oberschenkel', start: 0, ohne: true,
+    schritte: [
+      'Auf den Rücken legen, die Füße hüftbreit nah am Po aufstellen.',
+      'Po anspannen und das Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden.',
+      'Langsam Wirbel für Wirbel ablegen.',
+    ],
+    achte: 'Der Nacken bleibt locker, das Gewicht liegt auf den Schultern.',
+    stufen: [
+      { name: 'beide Füße am Boden', geraet: 'Matte', min: 10, max: 20, takt: zug(1, 1, 2) },
+      { name: 'beide Füße am Boden, lange halten', geraet: 'Matte', min: 8, max: 15, takt: zug(1, 4, 2) },
+      { name: 'auf einem Bein', geraet: 'Matte', seiten: 2, min: 6, max: 15, takt: zug(1, 1, 2) },
+    ],
+  },
 };
+
+// Was an Tagen ohne Hanteln für eine Übung einspringt, wenn ihre jetzige Stufe Gewicht braucht.
+// Fehlt eine Übung hier, nimmt der Plan ihre schwerste Stufe ohne Gewicht.
+export const OHNE_HANTELN = {
+  rudern: 'ellbogendruck', reverseflys: 'armheben', schulterheben: 'kobra', schraegheben: 'armheben', aussenrotation: 'wanddruck',
+  schulterdruecken: 'engliegestuetz', curls: 'engliegestuetz', kniebeuge: 'ausfallschritt', kreuzheben: 'bruecke',
+};
+export const brauchtGewicht = stufe => /\d kg/.test(stufe.geraet);
+// Gewicht im Rucksack in kg oder null. Es gibt nur 8, 10, 13, 16 und 19 kg, damit man selten umpacken muss.
+export const rucksack = stufe => Number(/Rucksack mit (\d+) kg/.exec(stufe.geraet)?.[1]) || null;
 
 export const AUFWAERMEN = [
   { name: 'Auf der Stelle gehen', text: 'Knie locker heben, Arme mitschwingen.' },
@@ -250,6 +367,8 @@ export const ERSATZ = {
   curls: ['rudern'],
   plank: ['kaefer', 'seitstuetz', 'situps'], seitstuetz: ['plank', 'kaefer', 'situps'], kaefer: ['plank', 'seitstuetz', 'situps'], situps: ['kaefer', 'plank', 'seitstuetz'],
   kniebeuge: ['kreuzheben'], kreuzheben: ['kniebeuge'],
+  ellbogendruck: ['kobra', 'armheben'], kobra: ['armheben', 'ellbogendruck'], armheben: ['kobra', 'ellbogendruck'], wanddruck: ['armheben'],
+  ausfallschritt: ['bruecke'], bruecke: ['ausfallschritt'],
 };
 
 // Drei Minuten für zwischendurch, im Sitzen oder Stehen, ohne Gerät.

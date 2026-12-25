@@ -78,7 +78,7 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
       dauer = u.zeit ? (seite === 2 ? ersteSeite : s.test ? st.max + TEST_MAX_ZEIT : s.ziel) : Infinity;
       const nebenText = u.zeit ? `Sekunden${st.seiten === 2 ? `, ${seite === 1 ? 'erste' : 'andere'} Seite` : ''}` : st.seiten === 2 ? `von ${s.test && seite === 1 ? 'offen' : zielZahl()}, ${seite === 1 ? 'erste' : 'andere'} Seite` : s.test ? 'Test, ohne Ziel' : `von ${s.ziel}`;
       buehne.innerHTML = `<h1 class="klein">${esc(u.name)}, ${esc(st.name)}</h1>${film(s.id, s.stufe, { wahl: false, andereSeite: seite === 2 })}<p class="zahl">${u.zeit ? dauer : 0}</p><p class="neben">${esc(nebenText)}</p><p class="takt"></p>`;
-      fuss.innerHTML = `<button data-tu="halt">${knopf}</button><button data-tu="satzende">Satz beenden</button>`;
+      fuss.innerHTML = `<p class="tipp">Fertig? Tippe irgendwohin.</p><button data-tu="halt">${knopf}</button><button data-tu="satzende">Satz beenden</button>`;
       ton.signal('ende');
     }
     if (phase === 'wechsel') {
@@ -87,24 +87,24 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
       ton.sprich('Andere Seite.', true); ansage.textContent = 'Andere Seite';
     }
     if (phase === 'pause') {
-      const e = lauf.ergebnisse.at(-1), danach = schritte[lauf.index + 1];
+      const e = lauf.ergebnisse.at(-1), danach = schritte[lauf.index + 1], letzter = e.nr === schritte[lauf.index - 1]?.von;
       dauer = danach ? s.s : Infinity;
       const { u } = daten(e);
       let vorschau = '';
       if (danach) {
         const d = daten(danach);
-        vorschau = `<div class="danach"><p>Danach: <strong>${esc(d.u.name)}, ${esc(d.st.name)}</strong></p><p>${esc(d.st.geraet)}, ${esc(zielText(danach))}</p>${danach.nr === 1 ? `${film(danach.id, danach.stufe)}<ol>${d.u.schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p>${esc(d.u.achte)}</p>` : ''}</div>`;
-        ton.sprich(`Geschafft. Pause. ${danach.id !== e.id ? `Danach ${d.u.name}, ${sprechbar(d.st.geraet)}.` : ''}`, true);
-      } else ton.sprich('Geschafft. Das war der letzte Satz.', true);
+        vorschau = `${s.umpacken ? `<p class="umpacken"><b>Rucksack umpacken:</b> Jetzt kommen ${s.umpacken} kg hinein.</p>` : ''}<div class="danach"><p>Danach: <strong>${esc(d.u.name)}, ${esc(d.st.name)}</strong></p><p>${esc(d.st.geraet)}, ${esc(zielText(danach))}</p>${danach.nr === 1 ? `${film(danach.id, danach.stufe)}<ol>${d.u.schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p>${esc(d.u.achte)}</p>` : ''}</div>`;
+        ton.sprich(`Geschafft. Pause. ${letzter ? `Tippe an, wie ${u.zeit ? 'viel' : 'viele'} noch gegangen ${u.zeit ? 'wäre' : 'wären'}. ` : ''}${danach.id !== e.id ? `Danach ${d.u.name}, ${sprechbar(d.st.geraet)}.` : ''}${s.umpacken ? ' Pack dafür den Rucksack um.' : ''}`, true);
+      } else ton.sprich('Geschafft. Das war der letzte Satz. Tippe noch an, wie viele gegangen wären.', true);
+      const fehlt = danach ? [] : ohneAntwort().filter(x => x.id !== e.id);
       buehne.innerHTML = `
         <div class="pausenkopf"><h1>${danach ? 'Pause' : 'Letzter Satz geschafft'}</h1>${danach ? '<p class="zahl mittel"></p>' : ''}</div>
         <div class="rueckfrage">
           <div class="zaehler"><span id="g">${esc(u.name)} geschafft</span><button data-tu="minus" aria-label="Einer weniger">−</button><output aria-labelledby="g">${e.geschafft}</output><button data-tu="plus" aria-label="Einer mehr">+</button></div>
-          <fieldset><legend>${u.zeit ? 'Wie viel wäre noch gegangen?' : 'Wie viele wären noch gegangen?'}</legend>
-            ${[[0, 'Keine'], [1, u.zeit ? 'Etwas' : '1 bis 2'], [3, u.zeit ? 'Viel' : '3 oder mehr']].map(([w, n]) => `<button data-tu="reserve" data-wert="${w}" aria-pressed="${e.reserve === w}">${n}</button>`).join('')}
-          </fieldset>
+          ${frage(e, u.zeit ? 'Wie viel wäre noch gegangen?' : 'Wie viele wären noch gegangen?')}
           <button class="weh" data-tu="weh" aria-pressed="${e.schmerz}">Das tat weh</button>
-        </div>${vorschau}`;
+        </div>
+        ${fehlt.length ? `<div class="rueckfrage"><p><b>Und bei diesen Übungen?</b> Ohne Antwort bleibt das Ziel, wie es ist.</p>${fehlt.map(x => frage(x, UEBUNGEN[x.id].name)).join('')}</div>` : ''}${vorschau}`;
       fuss.innerHTML = danach
         ? `<button data-tu="laenger">20 Sekunden mehr</button><button data-tu="weiter">Weiter</button>`
         : '<button class="haupt" data-tu="weiter">Training abschließen</button>';
@@ -116,18 +116,36 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
     if (pausiert) buehne.querySelectorAll('video').forEach(v => v.pause());
   }
 
+  function frage(e, titel) {
+    const { zeit } = UEBUNGEN[e.id], nr = lauf.ergebnisse.indexOf(e);
+    return `<fieldset><legend>${esc(titel)}</legend>
+      ${[[0, zeit ? 'Nichts' : 'Keine'], [1, zeit ? 'Etwas' : '1 bis 2'], [3, zeit ? 'Viel' : '3 oder mehr']].map(([w, n]) => `<button data-tu="reserve" data-nr="${nr}" data-wert="${w}" aria-pressed="${e.reserve === w}">${n}</button>`).join('')}
+    </fieldset>`;
+  }
+  // Je Übung der Satz, zu dem noch eine Antwort fehlt: alles geschafft, aber nie gesagt, wie schwer es war.
+  function ohneAntwort() {
+    const gruppen = new Map();
+    for (const e of lauf.ergebnisse) gruppen.set(e.id, [...(gruppen.get(e.id) ?? []), e]);
+    return [...gruppen.values()].map(g => {
+      const test = g.find(e => e.test);
+      if (g.some(e => e.schmerz)) return null;
+      if (test) return test.automatisch && test.reserve === null ? test : null;
+      return g.every(e => e.reserve === null && e.geschafft === e.ziel) ? g.at(-1) : null;
+    }).filter(Boolean);
+  }
+
   const zielZahl = () => {
     const s = schritt(), { st } = daten(s);
     if (seite === 2) return ersteSeite;
     return s.test ? st.max + TEST_MAX : s.ziel;
   };
 
-  function satzEnde() {
+  function satzEnde(getippt = false) {
     const s = schritt(), { u, st } = daten(s);
     const geschafft = u.zeit ? Math.min(dauer, Math.round(t)) : wdh;
     if (st.seiten === 2 && seite === 1 && geschafft > 0) { ersteSeite = geschafft; seite = 2; betrete('wechsel'); return; }
     ton.signal('ende');
-    lauf.ergebnisse.push({ id: s.id, nr: s.nr, stufe: s.stufe, ziel: s.ziel, test: s.test, geschafft: seite === 2 ? Math.min(ersteSeite, geschafft) : geschafft, reserve: 1, schmerz: false });
+    lauf.ergebnisse.push({ id: s.id, nr: s.nr, stufe: s.stufe, ziel: s.ziel, test: s.test, geschafft: seite === 2 ? Math.min(ersteSeite, geschafft) : geschafft, reserve: null, schmerz: false, automatisch: !getippt });
     seite = 1; ersteSeite = 0;
     weiter();
   }
@@ -214,7 +232,11 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
   }
 
   function tippe(ereignis) {
-    const k = ereignis.target.closest('[data-tu]'); if (!k) return;
+    const k = ereignis.target.closest('[data-tu]');
+    if (!k) {      // Mit Hanteln in der Hand trifft man keinen Knopf. Ein Tipp gleich am Anfang ist aber eher ein Versehen.
+      if (phase === 'arbeit' && !pausiert && (UEBUNGEN[schritt().id].zeit ? t > 3 : wdh > 0)) satzEnde(true);
+      return;
+    }
     const e = lauf.ergebnisse.at(-1);
     switch (k.dataset.tu) {
       case 'halt': halteAn(!pausiert); break;
@@ -223,14 +245,15 @@ export function starteAblauf({ wurzel, training, ton, fortsetzen, merke, fertig,
         if (confirm(lauf.ergebnisse.length ? 'Training beenden und bisherige Sätze speichern?' : 'Wirklich abbrechen?')) { schliesse(); if (lauf.ergebnisse.length) fertig(lauf); else abbruch(); }
         break;
       case 'weiter': if (pausiert) halteAn(false); if (phase === 'bereit') betrete('arbeit'); else weiter(); break;
-      case 'satzende': if (pausiert) halteAn(false); satzEnde(); break;
+      case 'satzende': if (pausiert) halteAn(false); satzEnde(true); break;
       case 'laenger': dauer += 20; break;
       case 'minus': case 'plus':
         e.geschafft = Math.max(0, e.geschafft + (k.dataset.tu === 'plus' ? 1 : -1) * (UEBUNGEN[e.id].zeit ? 5 : 1));
+        e.automatisch = false;
         buehne.querySelector('output').textContent = e.geschafft; merke(lauf); break;
       case 'reserve':
-        e.reserve = Number(k.dataset.wert);
-        buehne.querySelectorAll('[data-tu=reserve]').forEach(b => b.setAttribute('aria-pressed', b === k)); merke(lauf); break;
+        lauf.ergebnisse[k.dataset.nr].reserve = Number(k.dataset.wert);
+        k.closest('fieldset').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === k)); merke(lauf); break;
       case 'weh': e.schmerz = !e.schmerz; k.setAttribute('aria-pressed', e.schmerz); merke(lauf); break;
     }
   }

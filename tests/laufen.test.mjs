@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { empfehlung, form, tempo, alsTempo, dauer, beschreibung, beineRuhen, TITEL, GIPFEL } from '../js/laufen.js';
+import { empfehlung, form, prognose, tempo, alsTempo, dauer, beschreibung, beineRuhen, TITEL, GIPFEL } from '../js/laufen.js';
 import { STANDARD, vorschlagTage } from '../js/plan.js';
 import { pruefe, sicherungFaellig, laeufeDatei, pruefeLaeufe, fuegeLaeufeHinzu } from '../js/speicher.js';
 import { tagSchluessel } from '../js/kalender.js';
@@ -10,7 +10,7 @@ const RENNEN = '2027-05-09', HEUTE = '2027-01-11';
 const e = (x = {}) => ({ ...STANDARD, rennen: RENNEN, laengster: 12, laengsterAm: '2027-01-05', zielzeit: 120, ...x });
 const tag = s => { const [j, m, t] = s.split('-').map(Number); return new Date(j, m - 1, t, 12); };
 const plus = (s, n) => { const d = tag(s); d.setDate(d.getDate() + n); return tagSchluessel(d); };
-const lauf = (datum, km, mehr = {}) => ({ datum, km, minuten: Math.round(km * 7), gefuehl: 'gut', art: null, strecke: null, ...mehr });
+const lauf = (datum, km, mehr = {}) => ({ datum, km, minuten: Math.round(km * 7), gefuehl: 'gut', art: null, strecke: null, schulter: null, ...mehr });
 const vor = (tage, km, mehr) => lauf(plus(HEUTE, -tage), km, mehr);
 const heute = (laeufe, x) => empfehlung(e(x), laeufe, tag(HEUTE));
 const arten = v => v.laeufe.map(l => l.art);
@@ -119,7 +119,7 @@ test('Beine ruhen an Lauftagen und nach einem langen Lauf', () => {
 test('Speicher: Läufe und der vorgemerkte Lauf werden geprüft, sie zählen fürs Sichern', () => {
   const z = pruefe({ laeufe: [lauf('2027-02-02', 7.129, { strecke: 'runde-1', art: 'lang' }), { datum: 'x', km: 5, minuten: 30 }, { datum: '2027-02-03', km: '<b>', minuten: 3 }, { ...lauf('2027-01-20', 8), gefuehl: '<b>', strecke: '"><b>', art: '<b>' }],
     einstellungen: { zielzeit: 9999, laengster: 'x', laengsterAm: '2027-01-11' }, vorgemerkt: { datum: '2027-02-04', km: 8.8, art: 'zuegig', tempoKm: 3, strecke: 'runde-1' } });
-  assert.deepEqual(z.laeufe, [{ datum: '2027-01-20', km: 8, minuten: 56, gefuehl: null, art: null, strecke: null }, { datum: '2027-02-02', km: 7.13, minuten: 50, gefuehl: 'gut', art: 'lang', strecke: 'runde-1' }]);
+  assert.deepEqual(z.laeufe, [{ datum: '2027-01-20', km: 8, minuten: 56, gefuehl: null, art: null, strecke: null, schulter: null }, { datum: '2027-02-02', km: 7.13, minuten: 50, gefuehl: 'gut', art: 'lang', strecke: 'runde-1', schulter: null }]);
   assert.deepEqual([z.einstellungen.zielzeit, z.einstellungen.laengster, z.einstellungen.laengsterAm], [240, null, '2027-01-11']);
   assert.deepEqual(z.vorgemerkt, { datum: '2027-02-04', km: 8.8, art: 'zuegig', tempoKm: 3, strecke: 'runde-1' });
   assert.deepEqual(pruefe(JSON.parse(JSON.stringify(z))), z);
@@ -136,4 +136,40 @@ test('Ältere Speicherstände mit festen Lauftagen: Krafttage und Läufe bleiben
   for (const weg of ['lauftage', 'langerLauf', 'laufStart', 'laufZeit']) assert.ok(!(weg in z.einstellungen), weg);
   assert.deepEqual(pruefe({ ...alt, einstellungen: { ...alt.einstellungen, krafttage: [2, 5] } }).einstellungen.krafttage, [2, 5]);
   assert.equal(pruefe({ einstellungen: { proWoche: 2 } }).einstellungen.krafttage, null);
+});
+
+test('Nach drei langen Läufen kommt eine leichtere Woche, danach geht es weiter', () => {
+  const lang = laeufe => { const v = heute(laeufe, { laengster: null }); return [v.laeufe.find(l => l.art === 'lang').km, /leichtere Woche/.test(v.satz)]; };
+  assert.deepEqual(lang([vor(21, 11), vor(14, 11.5), vor(7, 12)]), [9, true]);
+  const danach = lang([vor(28, 11), vor(21, 11.5), vor(14, 12), vor(7, 9, { art: 'lang' })]);
+  assert.equal(danach[1], false); assert.ok(danach[0] > 12);
+  assert.equal(lang([vor(14, 11.5), vor(7, 12)])[1], false);
+  // Kurz vor dem längsten Lauf wird nicht mehr zurückgenommen.
+  const nah = empfehlung(e({ laengster: null }), [28, 21, 14, 7].map(n => lauf(plus('2027-04-10', -n), 15)), tag('2027-04-10'));
+  assert.ok(!/leichtere Woche/.test(nah.satz));
+});
+
+test('Zweimal pro Woche laufen: Tempo zwei Tage nach dem langen Lauf, höchstens jede zweite Woche', () => {
+  const am = '2027-03-02', x = (...l) => arten(empfehlung(e({ laengster: null }), l.map(([n, km, m]) => lauf(plus(am, -n), km, m)), tag(am)))[0];
+  assert.equal(x([2, 12], [7, 6], [9, 12], [14, 6]), 'zuegig');
+  assert.equal(x([2, 12], [7, 6, { art: 'zuegig' }], [9, 12], [14, 6]), 'locker');
+  assert.equal(x([2, 12], [4, 5], [6, 5], [9, 12], [11, 6]), 'locker');        // wer öfter läuft, hat bessere Tage dafür
+  assert.equal(x([2, 18], [7, 6], [9, 17], [14, 6]), 'locker');                // nach sehr langen Läufen lieber Erholung
+  assert.equal(x([1, 12], [7, 6]), 'kurz');
+});
+
+test('Prognose aus den drei schnellsten Läufen ab 8 km, sonst keine', () => {
+  const l = [vor(50, 10, { minuten: 60 }), vor(20, 10, { minuten: 62 }), vor(8, 12, { minuten: 74 }), vor(3, 10, { minuten: 80 })];
+  const p = prognose(l, tag(HEUTE));
+  assert.ok(Math.abs(p.von - 60 * 2.10975 ** 1.06) < 1.5 && p.bis >= p.von && p.bis < 145, JSON.stringify(p));
+  assert.equal(prognose(l.slice(0, 2), tag(HEUTE)), null);
+  assert.equal(prognose([vor(70, 10), vor(20, 7), vor(3, 10, { minuten: null }), vor(4, 10), vor(5, 10)], tag(HEUTE)), null);
+});
+
+test('Schulter beim Laufen: 0 zählt als Angabe, Unsinn nicht, beim Einlesen wird nur ergänzt', () => {
+  const z = pruefe({ laeufe: [vor(5, 8, { schulter: 0 }), vor(3, 8, { schulter: 14 }), vor(2, 8, { schulter: 'x' })] });
+  assert.deepEqual(z.laeufe.map(l => l.schulter), [0, 10, null]);
+  assert.deepEqual(pruefeLaeufe(laeufeDatei(z)).laeufe, z.laeufe);
+  const m = fuegeLaeufeHinzu([vor(5, 8, { schulter: 0 }), vor(3, 8)], [vor(5, 8, { schulter: 6 }), vor(3, 8, { schulter: 4 })]);
+  assert.deepEqual(m.laeufe.map(l => l.schulter), [0, 4]);
 });

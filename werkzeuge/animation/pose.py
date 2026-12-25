@@ -111,6 +111,16 @@ eng_fuesse = lambda k, _: auf_fuessen(k, v(0, 0.13, 0), 3.5, 20.5, v(1.28, 0.045
 eng_knie = lambda k, _: knie_unten(stuetz(k, v(0, 0.07, 0), OBERSCHENKEL + RUMPF, 9, 35.0, v(0.775, 0.045, 0), **ENG))
 
 
+def mit_rucksack(f):
+    """Dieselbe Bewegung mit einem Rucksack auf dem Rücken."""
+    def g(k, seite):
+        p = f(k, seite)
+        auf = eins(p["schulter"] - p["taille"])
+        p.update(sack=p["taille"] + 0.15 * auf - 0.185 * p["vorn"], sackauf=auf, sackvorn=p["vorn"], ruecken=True)
+        return p
+    return g
+
+
 def seitstuetz(k, art):
     """Seitlage auf dem linken Unterarm, Brust zum Betrachter. k hebt die Hüfte kaum sichtbar, wie beim Atmen."""
     dreh, lang = (v(0, 0.09, 0), 0.42) if art == "knie" else (v(0, 0.10, 0), 0.845)
@@ -191,10 +201,11 @@ def rudern_ein(k, _):
 
 
 def rudern_sack(k, _):
-    p = gebeugt(32)
-    for n, s in SEITEN:
-        arm(p, n, v(0.20, misch(0.55, 0.86, k), 0.07 * s), (-0.6, 0.4, s))
-    p["sack"] = v(0.20, misch(0.55, 0.86, k) - 0.20, 0)
+    """Ein Arm zieht den Rucksack am Griff, seine breite Seite zeigt nach vorn und hinten."""
+    p = gebeugt(26)
+    arm(p, "r", misch(p["sr"] + v(-0.10, -0.525, 0.07), v(-0.03, 0.83, 0.275), k), (-1, 0.6, 0.25))
+    arm(p, "l", v(0.33, 0.495, -0.19), (-1, 0, -0.3))
+    p.update(sack=p["hr"] + v(0, -0.20, 0), griff=p["hr"], sackvorn=v(0, 0, 1))
     return p
 
 
@@ -223,7 +234,19 @@ def schulterheben(k, _, sack=False):
         ziel = v(0.16, -0.50, -0.12 * s) if sack else v(0.02, -0.545, 0.08 * s)
         arm(p, n, p["s" + n] + ziel, (-1, 0, 0.3 * s))
     if sack:
-        p["sack"] = (p["hr"] + p["hl"]) / 2 + v(0.0, -0.20, 0)
+        p["griff"] = (p["hr"] + p["hl"]) / 2
+        p["sack"] = p["griff"] + v(0.0, -0.20, 0)
+    return p
+
+
+def wanddruck(k, _):
+    """Rechter Handrücken drückt nach außen gegen die Wand. k ist nur das Atmen."""
+    p = rumpf(v(0, 0.935, 0), 90.6 - 1.2 * k, 87)
+    for n, s in SEITEN:
+        bein(p, n, v(0, 0.08, 0.11 * s))
+    arm(p, "l", p["sl"] + v(0.02, -0.545, -0.06), (-1, 0, -0.3))
+    p["er"] = p["sr"] + OBERARM * eins(v(-0.02, -1, 0.10))
+    p["hr"] = p["er"] + UNTERARM * eins(v(1, 0.03, 0.13))
     return p
 
 
@@ -260,6 +283,16 @@ def curls(k, _):
     return p
 
 
+def curls_sack(k, _):
+    p = stehen()
+    for n, s in SEITEN:
+        p["e" + n] = p["s" + n] + OBERARM * eins(v(0.06, -1, 0.10 * s))
+        p["h" + n] = p["e" + n] + UNTERARM * eins(strahl(misch(-52, 42, k)) + v(0, 0, -0.67 * s))
+    p["griff"] = (p["hr"] + p["hl"]) / 2
+    p["sack"] = p["griff"] + v(0.03, -0.20, 0)
+    return p
+
+
 def hocke(k, last):
     p = rumpf(misch(v(-0.34, 0.50, 0), v(0, 0.93, 0), k), misch(54, 89, k), misch(68, 86, k))
     for n, s in SEITEN:
@@ -279,6 +312,15 @@ def hocke_hinten(k, _):
     for n, s in SEITEN:
         arm(p, n, p["s" + n] + v(0.0, -0.54, 0.09 * s), (-1, 0, 0))
     achsen(p, (1, 0, 0))
+    return p
+
+
+def ausfallschritt(k, _):
+    p = rumpf(misch(v(-0.06, 0.52, 0), v(-0.06, 0.80, 0), k), 87, 84)
+    bein(p, "r", v(0.34, 0.08, 0.10))
+    bein(p, "l", v(-0.50, 0.16, -0.10), (0.3, -1, 0), (0.11, -0.12, 0))
+    for n, s in SEITEN:
+        arm(p, n, p["b" + n] + v(0.04, 0.09, 0.06 * s), (-0.6, 0, s))
     return p
 
 
@@ -337,6 +379,86 @@ def kaefer(k, seite, mit_arm):
     return p
 
 
+def kaefer_hantel(k, seite):
+    p = kaefer(k, seite, True)
+    achsen(p, (0, 0, 1))
+    return p
+
+
+def ellbogendruck(k, gestreckt):
+    """Rückenlage, die Ellbogen drücken in den Boden und heben den oberen Rücken."""
+    if gestreckt:
+        w = misch(2.7, 6.0, k)
+        ferse = v(0.87, 0.07, 0)
+        p = rumpf(ferse + 0.87 * strahl(180 - w), 180 - w, 178 - w)
+    else:
+        w = misch(0, 10, k)
+        p = rumpf(v(0, 0.115, 0), 180 - 0.4 * w, 178 - w, -0.9 * w)
+    for n, s in SEITEN:
+        if gestreckt:
+            p["k" + n] = p["b" + n] + OBERSCHENKEL * strahl(-w)
+            p["f" + n] = p["k" + n] + UNTERSCHENKEL * strahl(-w)
+            p["z" + n] = p["f" + n] + v(0.035, 0.17, 0)
+        else:
+            bein(p, n, v(0.44, 0.08, 0.11 * s), (0, 1, 0))
+        ab = p["s" + n][1] - 0.045
+        q = np.sqrt(OBERARM ** 2 - ab ** 2)
+        p["e" + n] = p["s" + n] + v(0.80 * q, -ab, 0.60 * q * s)
+        p["h" + n] = p["e" + n] + UNTERARM * eins(v(0.04, 1, -0.05 * s))
+    return p
+
+
+def bauchlage(knick, kopf):
+    p = rumpf(v(0, 0.11, 0), 1, 1 + knick + kopf, knick)
+    for n, s in SEITEN:
+        p["k" + n] = p["b" + n] + OBERSCHENKEL * strahl(182.6)
+        p["f" + n] = p["k" + n] + UNTERSCHENKEL * strahl(182)
+        p["z" + n] = p["f" + n] + v(-0.17, -0.042, 0)
+    return p
+
+
+def arme_seitlich(p, k, tief, hoch):
+    """Oberarme zur Seite, Unterarme nach vorn. tief und hoch: Höhe der Ellbogen."""
+    for n, s in SEITEN:
+        ab = misch(tief, hoch, k) - p["s" + n][1]
+        p["e" + n] = p["s" + n] + v(-0.02, ab, s * np.sqrt(OBERARM ** 2 - ab ** 2 - 0.0004))
+        p["h" + n] = p["e" + n] + UNTERARM * eins(v(1, misch(0.0, 0.10, k), 0.05 * s))
+    return p
+
+
+def kobra(k, w_form):
+    p = bauchlage(misch(2, 17, k), -9 * k)
+    if w_form:
+        return arme_seitlich(p, k, 0.05, 0.25)
+    for n, s in SEITEN:
+        arm(p, n, p["s" + n] + v(-0.545, misch(-0.07, -0.035, k), 0.06 * s), (0, 0.3, s))
+    return p
+
+
+def armheben(k, gestreckt):
+    p = bauchlage(misch(1, 3, k), 0)
+    if not gestreckt:
+        return arme_seitlich(p, k, 0.05, 0.20)
+    for n, s in SEITEN:
+        w = grad(misch(-7, 14, k))
+        arm(p, n, p["s" + n] + 0.56 * v(0.04, np.sin(w), s * np.cos(w)), (-1, 0.2, 0))
+    return p
+
+
+def bruecke(k, einbeinig):
+    w = misch(0, 24.5, k)
+    p = rumpf(v(-0.5, 0.12, 0) + RUMPF * strahl(w), 180 + w, 178)
+    for n, s in SEITEN:
+        bein(p, n, v(0.36, 0.08, 0.11 * s), (0, 1, 0))
+        arm(p, n, v(p["s" + n][0] + 0.545, 0.045, 0.27 * s), (0, 0.2, s))
+    if einbeinig:
+        r = eins(p["kr"] - p["br"])
+        p["kl"] = p["bl"] + OBERSCHENKEL * r
+        p["fl"] = p["kl"] + UNTERSCHENKEL * r
+        p["zl"] = p["fl"] + 0.175 * v(-r[1], r[0], 0)
+    return p
+
+
 def aufrollen(k, art):
     weit = art != "crunch"
     becken = misch(180, 122, k) if weit else 180
@@ -365,6 +487,7 @@ WAND = [(v(0.86, 0.95, 0), v(0.08, 1.9, 1.15), "#c5d0d2")]
 SEITE, VORN = (-90, 0), (0, 8)
 
 LIEG, RUECK, FLY = ("brust", "schulter", "oberarm"), ("ruecken", "schulter"), ("ruecken", "schulter")
+WAND_NEBEN = [(v(0.12, 1.22, 0.325), v(0.95, 1.36, 0.07), "#c5d0d2")]
 STEHT, BEINE = (-38, 12), ("oberschenkel", "po")
 
 
@@ -378,9 +501,10 @@ AUFBAU = {
     "lieg_knie": a(lieg_knie, LIEG, (-58, 16), SEITE),
     "lieg_fuesse": a(lieg_fuesse, LIEG, (-58, 16), SEITE),
     "lieg_hoch": a(lieg_hoch, LIEG, (-58, 16), SEITE, teile=STUHL_FUESSE),
+    "lieg_sack": a(mit_rucksack(lieg_fuesse), LIEG, (-58, 16), SEITE),
     "rudern_beide": a(rudern_beide, RUECK, (-118, 20), SEITE, 5),
     "rudern_ein": a(rudern_ein, RUECK, (-112, 20), SEITE, 5, STUETZE, wer="r"),
-    "rudern_sack": a(rudern_sack, RUECK, (-112, 20), SEITE),
+    "rudern_sack": a(rudern_sack, RUECK, (-112, 20), SEITE, teile=STUETZE),
     "flys_0": a(flys, FLY, (-32, 32), VORN),
     "flys_2": a(flys, FLY, (-32, 32), VORN, 2),
     "flys_5": a(flys, FLY, (-32, 32), VORN, 5),
@@ -396,17 +520,21 @@ AUFBAU = {
     "druck_5": a(schulterdruecken, ("schulter", "oberarm"), STEHT, VORN, 5, ab=0.60),
     "curls_2": a(curls, ("oberarm",), (-52, 10), SEITE, 2, ab=0.60),
     "curls_5": a(curls, ("oberarm",), (-52, 10), SEITE, 5, ab=0.60),
+    "curls_sack": a(curls_sack, ("oberarm",), (-52, 10), SEITE, ab=0.60),
     "eng_erhoeht": a(eng_erhoeht, ("oberarm", "brust"), (-58, 13), SEITE, teile=tisch(1.30, 0.52, 0.45, 1.0)),
     "eng_knie": a(eng_knie, ("oberarm", "brust"), (-58, 16), SEITE),
     "eng_fuesse": a(eng_fuesse, ("oberarm", "brust"), (-58, 16), SEITE),
+    "eng_sack": a(mit_rucksack(eng_fuesse), ("oberarm", "brust"), (-58, 16), SEITE),
     "seit_knie": a(lambda k, _: seitstuetz(k, "knie"), ("flanke",), (-72, 16), (-90, 8)),
     "seit_fuesse": a(lambda k, _: seitstuetz(k, "fuesse"), ("flanke",), (-72, 16), (-90, 8)),
     "seit_bein": a(lambda k, _: seitstuetz(k, "bein"), ("flanke",), (-72, 16), (-90, 8)),
     "plank_knie": a(plank_knie, ("bauch",), (-62, 14), SEITE),
     "plank_fuesse": a(plank_fuesse, ("bauch",), (-62, 14), SEITE),
     "plank_bein": a(plank_bein, ("bauch",), (-62, 14), SEITE),
+    "plank_sack": a(mit_rucksack(plank_fuesse), ("bauch",), (-62, 14), SEITE),
     "kaefer_bein": a(lambda k, s: kaefer(k, s, False), ("bauch",), (-68, 22), SEITE, wechsel=True),
     "kaefer_arm": a(lambda k, s: kaefer(k, s, True), ("bauch",), (-68, 22), SEITE, wechsel=True),
+    "kaefer_hantel": a(kaefer_hantel, ("bauch",), (-68, 22), SEITE, 2, wechsel=True),
     "situp_crunch": a(lambda k, _: aufrollen(k, "crunch"), ("bauch",), (-62, 20), SEITE),
     "situp_hoch": a(lambda k, _: aufrollen(k, "hoch"), ("bauch",), (-62, 20), SEITE),
     "situp_hantel": a(lambda k, _: aufrollen(k, "hantel"), ("bauch",), (-62, 20), SEITE, 5, eine=True),
@@ -415,23 +543,42 @@ AUFBAU = {
     "hocke_hinten": a(hocke_hinten, BEINE, (-52, 12), SEITE, 5, STUHL_HINTEN),
     "kreuz_5": a(kreuzheben, BEINE, (-122, 14), SEITE, 5),
     "kreuz_ein": a(kreuzheben_ein, BEINE, (-112, 14), SEITE, 5),
+    # für Tage ohne Hanteln
+    "druecken_knie": a(lambda k, _: ellbogendruck(k, False), RUECK, (-118, 24), (-90, 6)),
+    "druecken_lang": a(lambda k, _: ellbogendruck(k, True), RUECK, (-118, 24), (-90, 6)),
+    "kobra": a(lambda k, _: kobra(k, False), RUECK, (-56, 24), (-90, 8)),
+    "kobra_w": a(lambda k, _: kobra(k, True), RUECK, (-44, 26), (0, 20)),
+    "arme_w": a(lambda k, _: armheben(k, False), RUECK, (-36, 30), (0, 24)),
+    "arme_t": a(lambda k, _: armheben(k, True), RUECK, (-36, 30), (0, 24)),
+    "wanddruck": a(wanddruck, ("schulter_r",), (34, 12), (16, 10), teile=WAND_NEBEN, ab=0.60),
+    "ausfall": a(ausfallschritt, BEINE, (-52, 12), SEITE),
+    "ausfall_hoch": a(hocke_hinten, BEINE, (-52, 12), SEITE, teile=STUHL_HINTEN),
+    "bruecke": a(lambda k, _: bruecke(k, False), BEINE, (-62, 16), SEITE),
+    "bruecke_ein": a(lambda k, _: bruecke(k, True), BEINE, (-62, 16), SEITE),
 }
+# Je Stufe ein Aufbau. None: Die Stufe benutzt den Film einer anderen (film in js/uebungen.js).
 STUFEN = {
-    "liegestuetz": ["lieg_wand", "lieg_erhoeht", "lieg_knie", "lieg_fuesse", "lieg_fuesse", "lieg_hoch"],
-    "rudern": ["rudern_beide", "rudern_ein", "rudern_ein", "rudern_sack"],
-    "reverseflys": ["flys_0", "flys_2", "flys_2", "flys_5"],
-    "schulterheben": ["heben_2", "heben_5", "heben_5", "heben_sack"],
-    "schraegheben": ["schraeg_0", "schraeg_2", "schraeg_2", "schraeg_5"],
-    "aussenrotation": ["aussen_0", "aussen_2", "aussen_2"],
+    "liegestuetz": ["lieg_wand", "lieg_erhoeht", "lieg_knie", "lieg_fuesse", "lieg_fuesse", "lieg_hoch", "lieg_hoch", "lieg_sack", None],
+    "rudern": ["rudern_beide", "rudern_ein", "rudern_ein", None, "rudern_sack", None, None],
+    "reverseflys": ["flys_0", "flys_2", "flys_2", "flys_5", "flys_5"],
+    "schulterheben": ["heben_2", "heben_5", "heben_5", "heben_sack", None, None, "heben_sack"],
+    "schraegheben": ["schraeg_0", "schraeg_2", "schraeg_2", "schraeg_5", "schraeg_5"],
+    "aussenrotation": ["aussen_0", "aussen_2", "aussen_2", "aussen_2"],
     "schulterdruecken": ["druck_2", "druck_5", "druck_5"],
-    "curls": ["curls_2", "curls_5", "curls_5"],
-    "engliegestuetz": ["eng_erhoeht", "eng_knie", "eng_fuesse"],
+    "curls": ["curls_2", "curls_5", "curls_5", "curls_sack", None],
+    "engliegestuetz": ["eng_erhoeht", "eng_knie", "eng_fuesse", "eng_fuesse", "eng_sack"],
     "seitstuetz": ["seit_knie", "seit_fuesse", "seit_bein"],
-    "plank": ["plank_knie", "plank_fuesse", "plank_bein"],
-    "kaefer": ["kaefer_bein", "kaefer_arm", "kaefer_arm"],
+    "plank": ["plank_knie", "plank_fuesse", "plank_bein", "plank_sack", None],
+    "kaefer": ["kaefer_bein", "kaefer_arm", "kaefer_arm", "kaefer_hantel"],
     "situps": ["situp_crunch", "situp_hoch", "situp_hantel"],
     "kniebeuge": ["hocke_0", "hocke_5", "hocke_5", "hocke_hinten"],
     "kreuzheben": ["kreuz_5", "kreuz_5", "kreuz_ein"],
+    "ellbogendruck": ["druecken_knie", "druecken_knie", "druecken_lang", "druecken_lang"],
+    "kobra": ["kobra", "kobra", "kobra_w"],
+    "armheben": ["arme_w", "arme_t", "arme_t"],
+    "wanddruck": ["wanddruck", None],
+    "ausfallschritt": ["ausfall", "ausfall", "ausfall_hoch"],
+    "bruecke": ["bruecke", "bruecke", "bruecke_ein"],
 }
 
 
@@ -441,7 +588,7 @@ def takte():
     """{'rudern-0': [(Sekunden, Pegel), …]} aus js/uebungen.js"""
     hier = os.path.dirname(os.path.abspath(__file__))
     t = subprocess.run(["node", "--input-type=module", "-e",
-                        "import {pathToFileURL as u} from 'node:url'; const m = await import(u(process.argv[1])); const o = {}; for (const [i, x] of Object.entries(m.UEBUNGEN)) x.stufen.forEach((s, n) => o[`${i}-${n}`] = s.takt ? s.takt.map(p => [p.s, p.pegel]) : null); console.log(JSON.stringify(o))",
+                        "import {pathToFileURL as u} from 'node:url'; const m = await import(u(process.argv[1])); const o = {}; for (const [i, x] of Object.entries(m.UEBUNGEN)) x.stufen.forEach((s, n) => (s.film ?? n) !== n || (o[`${i}-${n}`] = s.takt ? s.takt.map(p => [p.s, p.pegel]) : null)); console.log(JSON.stringify(o))",
                         os.path.join(hier, "../../js/uebungen.js")], capture_output=True, text=True, check=True).stdout
     return {k: [tuple(p) for p in w] if w else [(2, 1), (2, 0)] for k, w in json.loads(t).items()}
 
@@ -528,7 +675,7 @@ def rahmen(u, az, el):
 
 if __name__ == "__main__":
     T = takte()
-    assert set(T) == {f"{k}-{i}" for k, s in STUFEN.items() for i in range(len(s))}, "Stufen passen nicht zu js/uebungen.js"
+    assert set(T) == {f"{k}-{i}" for k, s in STUFEN.items() for i, x in enumerate(s) if x}, "Stufen passen nicht zu js/uebungen.js"
     fehler, bedarf = 0, {}
     for name, u in AUFBAU.items():
         P = alle(u, 61)

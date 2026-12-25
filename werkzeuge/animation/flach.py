@@ -74,7 +74,7 @@ class Figur:
         def muskel(a, b, r):               # roter Kern in der Mitte eines Glieds
             return ([(a + .22 * (b - a), r), (a + .80 * (b - a), r * .85)], S.ROT)
         for n, s in S.SEITEN:
-            hinten = tief(p["s" + n], p["e" + n]) < mitte - .06
+            hinten = tief(p["s" + n], p["e" + n]) < mitte - .06 and "schulter_" + n not in rot
             c = HINTEN if hinten else KOERPER
             t = []
             if u["hantel"] and n in u["wer"] and not (u["eine"] and n == "l"):
@@ -123,8 +123,18 @@ class Figur:
             rumpf.append(([(p["huefte"] + .06 * a1 - .055 * q, .032), (T - .075 * q, .036), (T + .12 * a2 - .085 * q, .034)], S.ROT))
         gruppen.append((mitte, rumpf))
         if "sack" in p:
-            c = p["sack"]
-            gruppen.append((tief(p["hr"], p["hl"], c) - .05, [([(c + S.v(a, b, d), .03) for a in (-.06, .06) for b in (-.14, .12) for d in (-.11, .11)], S.LINIE), ([(c + S.v(0, .13, 0), .02), (c + S.v(0, .20, 0), .016)], S.LINIE)]))
+            c, sa, sv = p["sack"], p.get("sackauf", S.v(0, 1, 0)), p.get("sackvorn", S.v(1, 0, 0))
+            sq = np.cross(sv, sa)
+            teile = [([(c + a * sv + b * sa + d * sq, .03) for a in (-.06, .06) for b in (-.14, .12) for d in (-.11, .11)], S.LINIE)]
+            if "griff" in p:
+                teile.append(([(c + .13 * sa, .02), (p["griff"], .016)], S.LINIE))
+            tiefe = mitte - .1 if "griff" not in p else tief(p["hr"], c) + .02 if "sackvorn" in p else tief(p["hr"], p["hl"], c) - .05
+            gruppen.append((tiefe, teile))
+            if "ruecken" in p:                 # Gurt über Schulter und Brust
+                for s in (-1, 1):
+                    if np.dot(q * s, self.d) > .2 or abs(np.dot(q, self.d)) < .2:
+                        w = [T + x * a2 + y * vo + s * z * q for x, y, z in ((.33, -.10, .09), (.375, .0, .10), (.27, .10, .10), (.10, .05, .13), (.03, -.08, .11))]
+                        gruppen.append((mitte + .01, [([(a, .016), (b, .016)], "#b88f16") for a, b in zip(w, w[1:])]))
         for _, t in sorted(gruppen, key=lambda x: x[0]):
             for kugeln, farbe in t:        # heller Rand, damit übereinanderliegende Körperteile lesbar bleiben
                 if farbe != S.ROT:

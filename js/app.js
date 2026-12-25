@@ -30,7 +30,8 @@ function zeige(neu, oben = true) {
 let pfad = [], jetzt = null;
 function oeffne(ansicht) { pfad.push([jetzt, scrollY]); jetzt = ansicht; ansicht(); scrollTo(0, 0); }
 function einenZurueck() { const [ansicht, y] = pfad.pop(); jetzt = ansicht; ansicht(); scrollTo(0, y); }
-const training = () => P.baueTraining({ einstellungen: z.einstellungen, staende: z.staende, verlauf: z.verlauf, minuten: kurz ? 10 : z.einstellungen.minuten, beineRuhen: L.beineRuhen(z.einstellungen, z.laeufe, z.vorgemerkt) });
+const ohneHanteln = () => z.ohneHanteln === K.tagSchluessel(new Date());       // gilt nur für heute
+const training = () => P.baueTraining({ einstellungen: z.einstellungen, staende: z.staende, verlauf: z.verlauf, minuten: kurz ? 10 : z.einstellungen.minuten, beineRuhen: L.beineRuhen(z.einstellungen, z.laeufe, z.vorgemerkt), ohneHanteln: ohneHanteln() });
 
 /* ---------- Heute ---------- */
 
@@ -73,8 +74,8 @@ function heute() {
   const nackenKnopf = '<button data-tu="nacken">Nackenpause, 3 Minuten</button>';
   const frei = !phase?.pause && !z.laufend && !P.krafttage(e).includes(P.wochentag(new Date()));
   const zeile = u => {
-    const st = P.standVon(z.staende, u.id), s = P.stufeVon(u.id, st), d = UEBUNGEN[u.id];
-    return `<li><button data-uebung="${u.id}"><span><b>${esc(d.name)}</b><br>${esc(s.name)}</span><span>${st.getestet ? `${u.saetze} × ${st.ziel}${d.zeit ? ' s' : ''}` : `${u.saetze} ${u.saetze === 1 ? 'Satz' : 'Sätze'}`}</span></button></li>`;
+    const s = P.stufeVon(u.id, u), d = UEBUNGEN[u.id];
+    return `<li><button data-uebung="${u.id}"><span><b>${esc(d.name)}</b><br>${esc(s.name)}</span><span>${!u.test ? `${u.saetze} × ${u.ziel}${d.zeit ? ' s' : ''}` : `${u.saetze} ${u.saetze === 1 ? 'Satz' : 'Sätze'}`}</span></button></li>`;
   };
   return `
     <h1 class="gross">${phase?.pause ? 'Heute ist<br>Trainingspause' : `Training ${t.typ}<br>${Math.round(t.dauer / 60)} Minuten`}</h1>
@@ -85,7 +86,9 @@ function heute() {
     ${frei && !mahnung && !rennen && !lauf ? `<div class="hinweis"><p>Heute ist kein Krafttraining geplant. Lust auf ein paar lockere Bewegungen?</p>${nackenKnopf}</div>` : ''}
     ${mahnung}
     ${z.laufend ? '<div class="hinweis"><p>Ein Training ist noch offen.</p><button data-tu="fortsetzen">Fortsetzen</button> <button data-tu="verwerfen">Verwerfen</button></div>' : ''}
-    ${e.minuten > 10 && !phase ? `<label class="schalter"><input type="checkbox" data-tu="kurz"${kurz ? ' checked' : ''}> Heute nur 10 Minuten</label>` : ''}
+    ${phase?.pause ? '' : `<div>${e.minuten > 10 && !phase ? `<label class="schalter"><input type="checkbox" data-tu="kurz"${kurz ? ' checked' : ''}> Heute nur 10 Minuten</label>` : ''}
+      <label class="schalter"><input type="checkbox" data-tu="ohne"${ohneHanteln() ? ' checked' : ''}> Heute ohne Hanteln</label>
+      ${ohneHanteln() ? '<p class="klein">Du brauchst nur Boden, Wand und einen stabilen Stuhl oder Tisch. Die Stufen passen zu deinem Stand mit Hanteln, neue Übungen beginnen mit einem Testsatz.</p>' : ''}</div>`}
     ${phase?.pause ? '<button data-tu="vorbereiten">Trotzdem 10 Minuten trainieren</button>' : `<ul class="plan">${t.uebungen.map(zeile).join('')}</ul>`}
     ${phase?.pause || (frei && !mahnung && !rennen && !lauf) ? '' : nackenKnopf}
     <div class="unten">${phase?.pause ? '<button class="haupt" data-tu="nacken">Nackenpause, 3 Minuten</button>' : '<button class="haupt" data-tu="vorbereiten">Training starten</button>'}</div>`;
@@ -123,7 +126,7 @@ function laufen() {
       : '<p>Mit einer Streckendatei schlägt dir die App auch passende Runden mit Karte vor.</p><label class="knopf">Streckendatei einlesen<input type="file" accept="application/json,.json" data-tu="einlesen"></label>'}
     ${e.schulter ? '<h2>Schultern beim Laufen</h2><p>Lass die Schultern tief und die Hände locker, und schüttle die Arme alle paar Kilometer aus.</p><p class="hinweis warnung">Kommt der Schmerz vor allem bei Anstrengung und geht in Ruhe wieder weg, lass dein Herz ärztlich prüfen. Kommen Druck auf der Brust oder Atemnot dazu, ruf die 112.</p>' : ''}`;
 }
-const laufZeile = l => `<li><button data-lauf="${l.i}"><span><b>${tagText(mitDatum(l.datum))}</b>${streckeVon(l.strecke) ? `<br>${esc(streckeVon(l.strecke).name)}` : ''}<br>${l.minuten ? `${zeitText(l.minuten)}, ${L.alsTempo(l.minuten * 60 / l.km)} pro km` : 'ohne Zeit'}</span><span>${kmText(l.km)}</span></button></li>`;
+const laufZeile = l => `<li><button data-lauf="${l.i}"><span><b>${tagText(mitDatum(l.datum))}</b>${streckeVon(l.strecke) ? `<br>${esc(streckeVon(l.strecke).name)}` : ''}<br>${l.minuten ? `${zeitText(l.minuten)}, ${L.alsTempo(l.minuten * 60 / l.km)} pro km` : 'ohne Zeit'}${l.schulter !== null && z.einstellungen.schulter ? `<br>Schulter ${l.schulter} von 10` : ''}</span><span>${kmText(l.km)}</span></button></li>`;
 function alleLaeufe() {
   leiste.hidden = true;
   const monate = new Map();
@@ -140,12 +143,14 @@ function vorgemerkt(v, heute) {
     ${jetzt ? '<button class="haupt" data-tu="vorgemerkt-ja">Bin ich gelaufen</button><div class="reihe"><button data-tu="heute-laufen">Etwas anderes</button><button data-tu="vorgemerkt-nein">Doch nicht</button></div>'
       : '<div class="reihe"><button data-tu="vorgemerkt-ja">Ja, eintragen</button><button data-tu="vorgemerkt-nein">Nein</button></div>'}</div>`;
 }
+const zielUrteil = (p, ziel) => (ziel < p.von ? `Dein Ziel von ${L.alsZeit(ziel)} h ist also noch ehrgeizig.` : ziel > p.bis ? `Dein Ziel von ${L.alsZeit(ziel)} h passt gut.` : `Dein Ziel von ${L.alsZeit(ziel)} h liegt genau in diesem Bereich.`);
 function rennStand() {
-  const e = z.einstellungen, f = L.form(e, z.laeufe), d = P.tageBis(e.rennen, new Date()), angaben = '<button data-tu="laufangaben">Angaben zum Laufen</button>';
+  const e = z.einstellungen, f = L.form(e, z.laeufe), d = P.tageBis(e.rennen, new Date()), p = L.prognose(z.laeufe), angaben = '<button data-tu="laufangaben">Angaben zum Laufen</button>';
   const weit = f.bekannt ? ` Dein längster Lauf der letzten 30 Tage: ${kmText(Math.round(f.basis * 10) / 10)}.` : '';
   if (d === null || d < 0) return f.bekannt ? '' : `<p>Trag deinen längsten Lauf der letzten vier Wochen ein, dann passen die Vorschläge von Anfang an.</p>${angaben}`;
   const ziel = f.bekannt && d > 28 && f.basis < L.GIPFEL - 1 ? ` Schön wäre es, wenn du bis drei Wochen vorher einmal etwa ${L.GIPFEL}\u00a0km schaffst. Die Vorschläge führen dich langsam dorthin.` : '';
-  return `<p>${d ? `Noch ${d} ${d === 1 ? 'Tag' : 'Tage'} bis zum Halbmarathon.` : 'Heute ist dein Halbmarathon. Viel Erfolg!'}${weit}${ziel}</p>${f.bekannt ? '' : angaben}`;
+  return `<p>${d ? `Noch ${d} ${d === 1 ? 'Tag' : 'Tage'} bis zum Halbmarathon.` : 'Heute ist dein Halbmarathon. Viel Erfolg!'}${weit}${ziel}</p>
+    ${p && d > 0 ? `<p>Nach deinen schnellsten Läufen der letzten 60 Tage sind im Rennen etwa <b>${p.von === p.bis ? '' : `${L.alsZeit(p.von)} bis `}${L.alsZeit(p.bis)} h</b> drin.${e.zielzeit ? ` ${zielUrteil(p, e.zielzeit)}` : ''}</p><p class="klein">Das ist eine Schätzung. Wetter, Höhenmeter und lange Läufe spielen auch mit.</p>` : ''}${f.bekannt ? '' : angaben}`;
 }
 
 // Eine Strecke in einer Liste, mit kleinem Kartenbild.
@@ -208,12 +213,14 @@ function merkeVor(km, id = null) {
   sichern(); meldung = ''; zeige('laufen');
 }
 
+const skala = (name, jetzt) => `<div>${[...Array(11).keys()].map(i => `<button data-${name}="${i}" aria-pressed="${i === jetzt}">${i}</button>`).join('')}</div>`;
+
 let entwurf = null;
 // vorlage: { datum, km, strecke, art } für einen neuen Lauf, index für einen schon eingetragenen.
 function laufFormular(index, vorlage = {}) {
   leiste.hidden = true;
   const alt = index === null ? null : z.laeufe[index], heute = K.tagSchluessel(new Date()), l = alt ?? vorlage;
-  entwurf = { index, gefuehl: alt ? alt.gefuehl : 'gut', art: l.art ?? null, kmVorher: l.strecke ? streckeVon(l.strecke)?.km : null };
+  entwurf = { index, gefuehl: alt ? alt.gefuehl : 'gut', schulter: alt?.schulter ?? null, art: l.art ?? null, kmVorher: l.strecke ? streckeVon(l.strecke)?.km : null };
   const gruppe = o => `<optgroup label="${esc(o)}">${z.strecken.strecken.filter(s => s.start === o).sort((a, b) => a.km - b.km).map(s => `<option value="${s.id}"${s.id === l.strecke ? ' selected' : ''}>${esc(`${s.name}, ${L.alsKm(s.km)} km`)}</option>`).join('')}</optgroup>`;
   app.innerHTML = `<div class="seite"><button class="zurueck" data-tu="einen-zurueck">Zurück</button>
     <h1 class="gross">${alt ? 'Lauf ändern' : 'Lauf eintragen'}</h1>
@@ -222,6 +229,7 @@ function laufFormular(index, vorlage = {}) {
     <label class="uhrzeit"><span>Kilometer</span><input id="laufKm" type="text" inputmode="decimal" autocomplete="off" value="${l.km ? L.alsKm(l.km) : ''}"></label>
     <div class="uhrzeit"><span>Trainingszeit<small>freiwillig</small></span><span class="dauer"><label><input id="laufStd" type="text" inputmode="numeric" autocomplete="off" value="${alt?.minuten ? Math.floor(alt.minuten / 60) : ''}" placeholder="0"> h</label><label><input id="laufMin" type="text" inputmode="numeric" autocomplete="off" value="${alt?.minuten ? alt.minuten % 60 : ''}"> min</label></span></div></div>
     <fieldset><legend>Wie war der Lauf?</legend><div class="wahl">${GEFUEHL.map(([w, n]) => `<button data-gefuehl="${w}" aria-pressed="${w === entwurf.gefuehl}">${n}</button>`).join('')}</div><p>Bei „zu viel“ schlägt dir die App beim nächsten Mal etwas Leichteres vor.</p></fieldset>
+    ${z.einstellungen.schulter ? `<fieldset class="schmerz"><legend>Wie stark war die Schulter beim Laufen zu spüren?</legend>${skala('laufschulter', entwurf.schulter)}<p>Freiwillig. 0 heißt gar nicht, 10 heißt unerträglich.</p></fieldset>` : ''}
     <p class="hinweis warnung" id="laufFehler" role="alert" hidden></p>
     <button class="haupt" data-tu="lauf-speichern">Speichern</button>
     ${alt ? '<button class="weh" data-tu="lauf-loeschen">Lauf löschen</button>' : ''}</div>`;
@@ -238,7 +246,7 @@ function speichereLauf() {
   if (fehler) { const f = document.getElementById('laufFehler'); f.textContent = fehler; f.hidden = false; return; }
   // Eine Kennung, die es in der jetzigen Streckendatei nicht gibt, bleibt beim Ändern stehen.
   const alt = entwurf.index === null ? null : z.laeufe[entwurf.index], strecke = wert('laufStrecke') || (alt?.strecke && !streckeVon(alt.strecke) ? alt.strecke : null);
-  const neu = { datum, km: Math.round(km * 100) / 100, minuten, gefuehl: entwurf.gefuehl, art: entwurf.art, strecke };
+  const neu = { datum, km: Math.round(km * 100) / 100, minuten, gefuehl: entwurf.gefuehl, art: entwurf.art, strecke, schulter: entwurf.schulter };
   if (alt) z.laeufe.splice(entwurf.index, 1);
   const vorher = L.form(z.einstellungen, z.laeufe);
   z.laeufe = [...z.laeufe, neu].sort((a, b) => a.datum.localeCompare(b.datum));
@@ -299,19 +307,20 @@ function kalenderAnsicht() {
   document.getElementById('nachSafari')?.addEventListener('click', () => { document.getElementById('geklappt').hidden = false; });
 }
 
+const RUCKSACK = 'Für den Rucksack: Ein Liter Wasser wiegt 1 kg, deine beiden 5-kg-Hanteln zusammen 10 kg, wenn du sie heute nicht extra brauchst. Verteile alles so, dass nichts verrutscht.';
 function vorbereiten() {
   leiste.hidden = true;
   const t = training(), spuerbar = S.beschwerdeHeute(z);
-  const geraete = [...new Set(t.uebungen.map(u => P.stufeVon(u.id, P.standVon(z.staende, u.id)).geraet).filter(g => g !== 'kein Gerät'))];
+  const geraete = P.bereitlegen(t).map(g => (g === 'Wand' ? 'eine freie Wand' : ohneHanteln() && g === 'Matte' ? 'Matte oder großes Handtuch' : g));
   app.innerHTML = `<div class="seite">
     <h1 class="gross">Kurz vorbereiten</h1>
     <ul class="vorbereitung">
-      <li><b>Bereitlegen</b><br>${esc(liste(geraete))}</li>
+      <li><b>Bereitlegen</b><br>${geraete.map(g => esc(g[0].toUpperCase() + g.slice(1))).join('<br>')}${geraete.some(g => g.includes('Rucksack')) ? `<br><small>${RUCKSACK}</small>` : ''}</li>
       <li><b>iPhone hinstellen</b><br>Hochkant anlehnen, etwa zwei Meter entfernt. Der Bildschirm bleibt an.</li>
       <li><b>Apple Watch</b><br>In der App „Training“ das Krafttraining starten. Dann stehen Puls und Kalorien in Apple Fitness.</li>
     </ul>
     ${z.einstellungen.schulter ? `<fieldset class="schmerz"><legend>Wie stark sind Schulter oder Nacken heute zu spüren?</legend>
-      <div>${[...Array(11).keys()].map(i => `<button data-schmerz="${i}" aria-pressed="${i === spuerbar}">${i}</button>`).join('')}</div>
+      ${skala('schmerz', spuerbar)}
       <p>0 heißt gar nicht, 10 heißt unerträglich. Der Wert wird gleich gemerkt, auch wenn du heute nicht trainierst.</p></fieldset><p class="hinweis" id="rat" aria-live="polite" hidden></p>` : ''}
     <button class="haupt" data-tu="los">Los geht’s</button>
     <button data-tu="zurueck">Zurück</button></div>`;
@@ -354,15 +363,10 @@ function nackenpause() {
 }
 
 function schliesseAb(t, lauf) {
-  const gruppen = new Map();
-  for (const e of lauf.ergebnisse) gruppen.set(e.id, [...(gruppen.get(e.id) || []), e]);
-  const aenderungen = [];
-  for (const [id, saetze] of gruppen) {
-    const r = P.steigere(id, P.standVon(z.staende, id), saetze, new Date(), !!P.laufphase(z.einstellungen));
-    z.staende[id] = r.stand; aenderungen.push({ id, ...r });
-  }
+  const { staende, aenderungen, uebungen } = P.verbuche({ schritte: t.schritte, ergebnisse: lauf.ergebnisse, staende: z.staende, halten: !!P.laufphase(z.einstellungen) });
+  z.staende = staende;
   const minuten = Math.max(1, Math.round(lauf.sekunden / 60));
-  z.verlauf.push({ datum: new Date().toISOString(), typ: t.typ, minuten, uebungen: [...gruppen].map(([id, s]) => ({ id, stufe: s[0].stufe, geschafft: s.map(x => x.geschafft) })) });
+  z.verlauf.push({ datum: new Date().toISOString(), typ: t.typ, minuten, ohne: !!t.ohne, uebungen });
   kurz = false; sichern();
   const urteil = z.einstellungen.schulter ? P.schmerzVerlauf(z.beschwerden) : { art: 'sammeln' };
   app.innerHTML = `<div class="seite">
@@ -381,13 +385,13 @@ const GRUPPEN = { ruecken: 'Rücken', schulter: 'Schulter und Nacken', brust: 'B
 function uebungen() {
   return `<h1 class="gross">Übungen</h1><button data-tu="nacken">Nackenpause, 3 Minuten</button>${Object.entries(GRUPPEN).map(([g, n]) => `<h2>${n}</h2><ul class="plan">${Object.entries(UEBUNGEN).filter(([, u]) => u.gruppe === g).map(([id, u]) => {
     const st = P.standVon(z.staende, id);
-    return `<li><button data-uebung="${id}"><span><b>${esc(u.name)}</b><br>${P.getauscht(id, z.einstellungen) === id ? esc(P.stufeVon(id, st).name) : `ersetzt durch ${esc(UEBUNGEN[P.getauscht(id, z.einstellungen)].name)}`}</span><span>Stufe ${st.stufe + 1} von ${u.stufen.length}</span></button></li>`;
+    return `<li><button data-uebung="${id}"><span><b>${esc(u.name)}</b><br>${P.getauscht(id, z.einstellungen) === id ? esc(P.stufeVon(id, st).name) : `ersetzt durch ${esc(UEBUNGEN[P.getauscht(id, z.einstellungen)].name)}`}${u.ohne ? '<br><small>für Tage ohne Hanteln</small>' : ''}</span><span>Stufe ${st.stufe + 1} von ${u.stufen.length}</span></button></li>`;
   }).join('')}</ul>`).join('')}`;
 }
 function uebung(id) {
   const u = UEBUNGEN[id], st = P.standVon(z.staende, id), ruht = st.ruheBis && new Date(st.ruheBis) > new Date();
   app.innerHTML = `<div class="seite"><button class="zurueck" data-seite="${seite}">Zurück</button>
-    <h1 class="gross">${esc(u.name)}</h1><p>${esc(u.muskeln)}</p>
+    <h1 class="gross">${esc(u.name)}</h1><p>${esc(u.muskeln)}${u.ohne ? '. Diese Übung kommt an Tagen ohne Hanteln dran.' : ''}</p>
     ${film(id, st.stufe)}
     <ol class="schritte">${u.schritte.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p><b>Achte darauf:</b> ${esc(u.achte)}</p>
     ${ruht ? `<p class="hinweis warnung">Pausiert bis ${tagText(st.ruheBis)}, weil sie wehtat. <button data-ruhe="${id}">Pause aufheben</button></p>` : ''}
@@ -395,6 +399,7 @@ function uebung(id) {
     <h2>Stufen</h2>
     <ol class="stufen">${u.stufen.map((s, i) => `<li class="${i === st.stufe ? 'jetzt' : i < st.stufe ? 'voll' : ''}"><button data-stufe="${i}" data-id="${id}" aria-pressed="${i === st.stufe}"><b>${esc(s.name)}</b><span>${esc(s.geraet)}, ${s.min} bis ${s.max} ${u.zeit ? 'Sekunden' : 'Wdh.'}</span></button></li>`).join('')}</ol>
     <p>Tippe auf eine Stufe, um sie selbst einzustellen.</p>
+    ${u.stufen.some(s => s.geraet.includes('Rucksack')) ? `<p class="klein">${RUCKSACK}</p>` : ''}
     ${tauschFeld(id)}</div>`;
   scrollTo(0, 0);
 }
@@ -431,6 +436,21 @@ const schmerzText = u => ({
   schlechter: 'Deine Beschwerden haben zugenommen. Lass Schulter und Nacken ärztlich anschauen, bevor du steigerst.',
 }[u.art]);
 
+function schmerzKurve(titel, werte) {
+  const u = P.schmerzVerlauf(werte), beimLaufen = titel === 'Beim Laufen';
+  return `${titel ? `<h3>${titel}</h3>` : ''}<p class="hinweis${u.art === 'gleich' || u.art === 'schlechter' ? ' warnung' : ''}">${beimLaufen ? LAUF_SCHMERZ[u.art] : schmerzText(u)}</p>
+    ${werte.length > 1 ? diagramm({ name: `Beschwerden an Schulter und Nacken${titel ? `, ${titel}` : ''}`, von: 0, bis: 10, hoehe: 150, rand: 22,
+      linien: [0, 5, 10].map(n => ({ wert: n, text: String(n) })),
+      punkte: werte.map(b => ({ ...b, text: `${b.wert} von 10` })) }) : ''}`;
+}
+const LAUF_SCHMERZ = {
+  sammeln: 'Nach etwa vier Wochen mit Angaben siehst du hier, ob die Schulter beim Laufen besser wird.',
+  besser: 'Beim Laufen spürst du die Schulter weniger als am Anfang. Weiter so.',
+  frei: 'Beim Laufen spürst du die Schulter gerade kaum. Weiter so.',
+  gleich: 'Beim Laufen hat sich nach sechs Wochen wenig geändert. Lass die Schulter ärztlich oder physiotherapeutisch anschauen.',
+  schlechter: 'Beim Laufen spürst du die Schulter stärker als am Anfang. Lass sie ärztlich anschauen.',
+};
+
 function kurvenListe() {
   const da = Object.keys(UEBUNGEN).map(id => [id, P.kurve(id, z.verlauf)]).filter(([, k]) => k.length > 1);
   if (!da.length) return '';
@@ -442,15 +462,12 @@ function kurvenListe() {
 }
 function verlauf() {
   const v = [...z.verlauf].reverse();
-  const u = P.schmerzVerlauf(z.beschwerden);
+  const laufen = z.laeufe.filter(l => l.schulter !== null).map(l => ({ datum: l.datum, wert: l.schulter }));
   return `<h1 class="gross">Verlauf</h1>
-    ${z.einstellungen.schulter ? `<h2>Schulter und Nacken</h2><p class="hinweis${u.art === 'gleich' || u.art === 'schlechter' ? ' warnung' : ''}">${schmerzText(u)}</p>
-      ${z.beschwerden.length > 1 ? diagramm({ name: 'Beschwerden an Schulter und Nacken', von: 0, bis: 10, hoehe: 150, rand: 22,
-        linien: [0, 5, 10].map(n => ({ wert: n, text: String(n) })),
-        punkte: z.beschwerden.map(b => ({ ...b, text: `${b.wert} von 10` })) }) : ''}` : ''}
+    ${z.einstellungen.schulter ? `<h2>Schulter und Nacken</h2>${schmerzKurve(laufen.length ? 'Vor dem Krafttraining' : '', z.beschwerden)}${laufen.length ? schmerzKurve('Beim Laufen', laufen) : ''}` : ''}
     ${kurvenListe()}
     <h2>Trainings</h2>
-    ${v.length ? `<ul class="historie">${v.slice(0, 60).map(x => `<li><b>${tagText(x.datum)}</b><span>Training ${x.typ}, ${x.minuten} min</span><small>${x.uebungen.map(y => `${esc(UEBUNGEN[y.id].name)} ${y.geschafft.join('/')}`).join(', ')}</small></li>`).join('')}</ul>`
+    ${v.length ? `<ul class="historie">${v.slice(0, 60).map(x => `<li><b>${tagText(x.datum)}</b><span>Training ${x.typ}, ${x.minuten} min${x.ohne ? '<br>ohne Hanteln' : ''}</span><small>${x.uebungen.map(y => `${esc(UEBUNGEN[y.id].name)} ${y.geschafft.join('/')}`).join(', ')}</small></li>`).join('')}</ul>`
       : '<p>Hier stehen deine Trainings, sobald du das erste abgeschlossen hast.</p>'}`;
 }
 
@@ -519,6 +536,10 @@ document.addEventListener('click', ev => {
   if (d.lauf) return oeffne(() => laufFormular(Number(d.lauf)));
   if (d.gefuehl) { entwurf.gefuehl = d.gefuehl; return app.querySelectorAll('[data-gefuehl]').forEach(b => b.setAttribute('aria-pressed', b === k)); }
   if (d.schmerz) return waehleSchmerz(k);
+  if (d.laufschulter) {      // noch einmal tippen nimmt die Angabe zurück
+    const wert = Number(d.laufschulter); entwurf.schulter = entwurf.schulter === wert ? null : wert;
+    return app.querySelectorAll('[data-laufschulter]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.laufschulter) === entwurf.schulter));
+  }
   if (d.tausch) { z.einstellungen.tausch = P.tausche(z.einstellungen.tausch, d.tausch, d.zu || null); sichern(); const y = scrollY; uebung(d.id); return scrollTo(0, y); }
   if (d.ruhe) { z.staende[d.ruhe].ruheBis = null; sichern(); return uebung(d.ruhe); }
   if (d.stufe) {
@@ -616,6 +637,7 @@ document.addEventListener('change', async ev => {
     entwurf.kmVorher = km; return;
   }
   if (d.tu === 'kurz') { kurz = ev.target.checked; zeige('heute', false); }
+  if (d.tu === 'ohne') { z.ohneHanteln = ev.target.checked ? K.tagSchluessel(new Date()) : null; sichern(); zeige('heute', false); }
   if (d.tu === 'einlesen' && ev.target.files[0]) {
     try {
       const inhalt = await ev.target.files[0].text(), roh = JSON.parse(inhalt), touren = W.pruefeStrecken(roh), alte = S.pruefeLaeufe(roh);

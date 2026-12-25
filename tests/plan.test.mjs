@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UEBUNGEN } from '../js/uebungen.js';
+import { UEBUNGEN, rucksack } from '../js/uebungen.js';
 import * as P from '../js/plan.js';
 
 const e = (x = {}) => ({ ...P.STANDARD, ...x });
@@ -76,11 +76,19 @@ test('Steigerung: mehr, gleich, weniger', () => {
 });
 
 test('Steigerung: Stufe rauf an der Obergrenze, höchste Stufe bleibt', () => {
-  const a = { ...P.startStand('rudern'), getestet: true, ziel: 15 };
-  const r = P.steigere('rudern', a, [satz(15, 15)]);
-  assert.equal(r.stand.stufe, 1); assert.equal(r.stand.ziel, 10); assert.equal(r.richtung, 'rauf');
-  const h = { stufe: 3, ziel: 15, getestet: true, unter: 0, ruheBis: null };
-  assert.equal(P.steigere('rudern', h, [satz(15, 15)]).stand.stufe, 3);
+  const stufen = UEBUNGEN.rudern.stufen, oben = stufen.length - 1;
+  const r = P.steigere('rudern', { ...P.startStand('rudern'), getestet: true, ziel: stufen[0].max }, [satz(stufen[0].max, stufen[0].max)]);
+  assert.deepEqual([r.stand.stufe, r.stand.ziel, r.richtung], [1, stufen[1].min, 'rauf']);
+  const h = { ...P.startStand('rudern'), getestet: true, stufe: oben, ziel: stufen[oben].max };
+  assert.equal(P.steigere('rudern', h, [satz(h.ziel, h.ziel)]).stand.stufe, oben);
+});
+
+test('Tiefe Schultermuskeln und Bizeps kommen mit Schwerpunkt jede Woche dran', () => {
+  for (const minuten of [20, 30]) {
+    const anteil = typ => zaehle(P.baueTraining({ einstellungen: e({ minuten, schulter: true, beine: 'aus' }), staende: {}, verlauf: [{ datum: MO.toISOString(), typ, uebungen: [] }], jetzt: MI }));
+    const a = anteil('B'), b = anteil('A');
+    assert.ok(a.curls >= 1 && b.aussenrotation >= 1, JSON.stringify([a, b]));
+  }
 });
 
 test('Test legt den Startwert fest', () => {
@@ -88,6 +96,40 @@ test('Test legt den Startwert fest', () => {
   assert.equal(P.steigere('liegestuetz', a, [satz(8, 12)]).stand.ziel, 12);
   assert.equal(P.steigere('liegestuetz', a, [satz(8, 19)]).stand.stufe, 2);
   assert.equal(P.steigere('liegestuetz', a, [satz(8, 3)]).stand.stufe, 0);
+});
+
+test('Rucksack: selten umpacken, dafür mehr Pause, und alles steht beim Bereitlegen', () => {
+  const st = (id, stufe) => [id, { ...P.startStand(id), getestet: true, stufe, ziel: UEBUNGEN[id].stufen[stufe].min }];
+  const staende = Object.fromEntries([st('rudern', 6), st('liegestuetz', 7), st('schulterheben', 5), st('curls', 3), st('reverseflys', 3), st('plank', 3)]);
+  const t = P.baueTraining({ einstellungen: e({ minuten: 20, schulter: true, beine: 'aus' }), staende, verlauf: [], jetzt: MI });
+  let drin = null, gewechselt = 0;
+  t.schritte.forEach((s, i) => {
+    if (s.art !== 'satz') return;
+    const kg = rucksack(UEBUNGEN[s.id].stufen[s.stufe]), pause = t.schritte[i - 1];
+    if (kg === null || kg === drin) return assert.ok(!pause?.umpacken);
+    if (drin !== null) { gewechselt++; assert.deepEqual([pause.umpacken, pause.s], [kg, P.PAUSE + P.UMPACKEN]); }
+    drin = kg;
+  });
+  assert.ok(gewechselt >= 1 && gewechselt <= 3, String(gewechselt));
+  assert.ok(t.dauer <= 20.5 * 60, String(t.dauer));
+  const kilos = new Set(t.uebungen.map(u => rucksack(UEBUNGEN[u.id].stufen[u.stufe])).filter(Boolean));
+  assert.ok(kilos.size <= 3 && t.uebungen.some(u => u.nebenbei === 'umpacken'), JSON.stringify(t.uebungen));
+  const liste = P.bereitlegen(t);
+  assert.match(liste[0], /^Rucksack mit \d+ kg, später /); assert.ok(liste.includes('Matte') && new Set(liste).size === liste.length, liste.join());
+  assert.ok(!P.bereitlegen(P.baueTraining({ einstellungen: e(), staende: {}, verlauf: [], jetzt: MI })).some(x => x.includes('Rucksack')));
+});
+
+test('Ohne Rückmeldung wird nichts schwerer', () => {
+  const a = { ...P.startStand('liegestuetz'), getestet: true, ziel: 10 }, offen = (z, g) => ({ ...satz(z, g, null), automatisch: true });
+  const r = P.steigere('liegestuetz', a, [offen(10, 10), offen(10, 10)]);
+  assert.equal(r.richtung, 'gleich'); assert.match(r.grund, /Rückmeldung/);
+  assert.equal(P.steigere('liegestuetz', a, [offen(10, 10), satz(10, 10, 3)]).stand.ziel, 12);      // eine Antwort je Übung reicht
+  assert.equal(P.steigere('liegestuetz', a, [offen(10, 10), satz(10, 12, null)]).stand.ziel, 11);   // mehr geschafft als verlangt
+  assert.equal(P.steigere('liegestuetz', a, [offen(10, 10), { ...satz(10, 7, null) }]).stand.ziel, 9);
+  // Ein Testsatz, der einfach durchlief, sagt nichts. Er kommt noch einmal.
+  const t = P.steigere('liegestuetz', P.startStand('liegestuetz'), [offen(8, 20)]).stand;
+  assert.deepEqual([t.getestet, t.stufe, t.ziel], [false, 1, 8]);
+  assert.equal(P.steigere('liegestuetz', P.startStand('liegestuetz'), [{ ...offen(8, 20), reserve: 1 }]).stand.stufe, 2);
 });
 
 test('Test bei Übungen zum Halten kann eine Stufe überspringen', () => {

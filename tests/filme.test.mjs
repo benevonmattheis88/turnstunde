@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { UEBUNGEN } from '../js/uebungen.js';
-import { filmListe } from '../js/html.js';
+import { filmListe, filmName } from '../js/html.js';
 import { pruefe } from '../js/speicher.js';
 
 const wurzel = new URL('../', import.meta.url);
@@ -24,7 +24,7 @@ const sekunden = f => { const b = readFileSync(new URL(f, wurzel)), i = b.indexO
 test('Filme dauern genau einen Takt, beim Käfer zwei', () => {
   for (const [id, u] of Object.entries(UEBUNGEN)) u.stufen.forEach((s, i) => {
     const takt = s.takt ? s.takt.reduce((a, p) => a + p.s, 0) : 4;
-    for (const a of ['flach', 'raum']) assert.ok(Math.abs(sekunden(`medien/${a}/${id}-${i}.mp4`) - takt * (id === 'kaefer' ? 2 : 1)) < 0.05, `${a} ${id}-${i}`);
+    for (const a of ['flach', 'raum']) assert.ok(Math.abs(sekunden(`medien/${a}/${filmName(id, i)}.mp4`) - takt * (id === 'kaefer' ? 2 : 1)) < 0.05, `${a} ${filmName(id, i)}`);
   });
 });
 
