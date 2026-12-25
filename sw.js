@@ -1,5 +1,5 @@
 // Hält die App auf dem iPhone verfügbar, auch ohne Netz. VERSION bei jeder Änderung hochzählen.
-const VERSION = 'turnstunde-6';
+const VERSION = 'turnstunde-7';
 // Filme liegen getrennt und bleiben bei neuen App-Fassungen erhalten. Nur hochzählen, wenn sie neu gerendert wurden.
 const FILME = 'turnstunde-filme-1';
 const DATEIEN = ['./', 'index.html', 'kalender.html', 'manifest.webmanifest', 'css/app.css',

@@ -174,10 +174,13 @@ function streckenDazu(l) {
     ${p.genau ? '' : `<p>${p.strecken.length ? 'Genau so lang ist hier keine Strecke. Am nächsten kommen:' : 'Von hier aus gibt es keine Strecke, die kurz genug ist.'}</p>`}
     <ul class="plan">${p.strecken.slice(0, 6).map(tour).join('')}</ul>${ohne}`;
 }
+// Aufgeklappte Startorte. Bleiben gemerkt, damit „Zurück“ von einer Strecke an dieselbe Stelle führt.
+let offen = new Set();
 function alleStrecken() {
   leiste.hidden = true;
   app.innerHTML = `<div class="seite"><button class="zurueck" data-tu="einen-zurueck">Zurück</button><h1 class="gross">Strecken</h1>
-    ${W.starts(z.strecken).map(o => `<h2>Start: ${esc(o)}</h2><ul class="plan">${z.strecken.strecken.filter(s => s.start === o).sort((a, b) => a.km - b.km).map(tour).join('')}</ul>`).join('')}</div>`;
+    ${W.gruppen(z.strecken).map(g => `<details class="gruppe" data-start="${esc(g.start)}"${offen.has(g.start) ? ' open' : ''}><summary><span><b>Start: ${esc(g.start)}</b><small>${g.strecken.length === 1 ? `1 Strecke, ${kmText(g.strecken[0].km)}` : `${g.strecken.length} Strecken, ${L.alsKm(g.strecken[0].km)} bis ${kmText(g.strecken.at(-1).km)}`}${g.zusatz ? `<br>${esc(g.zusatz)}` : ''}</small></span></summary>
+      ${g.laengen.map(l => `<h2>${l.titel}</h2><ul class="plan">${l.strecken.map(tour).join('')}</ul>`).join('')}</details>`).join('')}</div>`;
 }
 function strecke(id) {
   const s = streckeVon(id), teile = W.rennteile(s), f = L.form(z.einstellungen, z.laeufe), war = z.laeufe.filter(l => l.strecke === id).at(-1);
@@ -538,7 +541,11 @@ document.addEventListener('click', ev => {
     case 'laufangaben': zeige('einstellungen'); return document.getElementById('laufangaben').scrollIntoView();
     case 'einen-zurueck': return einenZurueck();
     case 'heute-laufen': vorschlag = 0; return oeffne(heuteLaufen);
-    case 'strecken': return oeffne(alleStrecken);
+    case 'strecken': {
+      const orte = W.starts(z.strecken), e = z.einstellungen;
+      offen = new Set(orte.length === 1 ? orte : orte.filter(o => o === e.startort));
+      return oeffne(alleStrecken);
+    }
     case 'nehme': return merkeVor(streckeVon(d.id).km, d.id);
     case 'ohne-strecke': return merkeVor(L.empfehlung(z.einstellungen, z.laeufe).laeufe[vorschlag].km);
     case 'gelaufen': { const km = streckeVon(d.id).km; return oeffne(() => laufFormular(null, { km, strecke: d.id, art: z.vorgemerkt?.strecke === d.id ? z.vorgemerkt.art : artFuer(km).art })); }
@@ -572,6 +579,13 @@ document.addEventListener('click', ev => {
       k.textContent = 'Anhalten'; return;
   }
 });
+// „toggle“ steigt nicht auf, deshalb schon beim Absteigen abfangen.
+document.addEventListener('toggle', ev => {
+  const g = ev.target, o = g.dataset?.start;
+  if (!o) return;
+  if (g.open) offen.add(o); else offen.delete(o);
+  if (!g.open && g.getBoundingClientRect().top < 0) g.scrollIntoView();      // mitten in der Liste zugeklappt
+}, true);
 document.addEventListener('change', async ev => {
   const d = ev.target.dataset;
   if (d.zeit) {

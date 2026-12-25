@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeStrecken, zusatzAb, passende, rennteile, kilometer, karte, vorschau, starts } from '../js/strecken.js';
+import { pruefeStrecken, zusatzAb, passende, rennteile, kilometer, karte, vorschau, starts, gruppen } from '../js/strecken.js';
 import { pruefe } from '../js/speicher.js';
 
 // Erfundene Strecken in einem Ort, den es nicht gibt.
@@ -24,6 +24,14 @@ test('Der Vermerk zu einer Strecke bleibt erhalten', () => {
   const d = pruefeStrecken(datei(s('a', 5), s('b', 6, { start: 'Turm', zusatz: 'mit Hund' }), s('c', 7, { zusatz: 7 })));
   assert.deepEqual(d.strecken.map(x => x.zusatz), [null, 'mit Hund', null]);
   assert.equal(zusatzAb(d, 'Turm'), 'mit Hund'); assert.equal(zusatzAb(d, 'Mühle'), null);
+});
+test('Die ganze Liste ist nach Startort und Länge unterteilt, keine Strecke fehlt oder kommt doppelt vor', () => {
+  const d = pruefeStrecken(datei(s('a', 10), s('b', 6), s('c', 6.1), s('d', 21, { start: 'Turm', zusatz: 'mit Hund' }), s('e', 0.8), s('f', 15), s('g', 15.1)));
+  const g = gruppen(d);
+  assert.deepEqual(g.map(x => [x.start, x.zusatz, x.strecken.length]), [['Mühle', null, 6], ['Turm', 'mit Hund', 1]]);
+  assert.deepEqual(g[0].laengen.map(l => [l.titel, ids(l)]), [['Bis 6 km', ['e', 'b']], ['6 bis 10 km', ['c', 'a']], ['10 bis 15 km', ['f']], ['Über 15 km', ['g']]]);
+  assert.deepEqual(g[1].laengen.map(l => l.titel), ['Über 15 km']);
+  for (const x of g) assert.deepEqual(x.laengen.flatMap(ids), ids(x));
 });
 const ids = p => p.strecken.map(x => x.id);
 test('Vorgeschlagen wird, was zur Länge passt', () => {

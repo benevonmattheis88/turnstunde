@@ -30,6 +30,13 @@ export function pruefeStrecken(roh) {
 export const zusatzAb = (d, start) => d.strecken.find(s => s.start === start && s.zusatz)?.zusatz ?? null;
 export const starts = d => [...new Set(d.strecken.map(s => s.start))].sort((a, b) => a.localeCompare(b, 'de'));
 
+// Für die ganze Liste: je Startort alle Strecken, kurze zuerst, nach Länge unterteilt.
+const LAENGEN = [['Bis 6 km', 6], ['6 bis 10 km', 10], ['10 bis 15 km', 15], ['Über 15 km', Infinity]];
+export const gruppen = d => starts(d).map(start => {
+  const strecken = d.strecken.filter(s => s.start === start).sort((a, b) => a.km - b.km);
+  return { start, zusatz: zusatzAb(d, start), strecken, laengen: LAENGEN.map(([titel, bis], i) => ({ titel, strecken: strecken.filter(s => s.km <= bis && s.km > (LAENGEN[i - 1]?.[1] ?? 0)) })).filter(l => l.strecken.length) };
+});
+
 // Beste zuerst: Die Länge zählt am meisten, dann der Anteil am Wasser und auf der Rennstrecke. Zu lang ist schlechter als zu kurz.
 const wert = (s, km) => Math.abs(s.km - km) + (1 - s.ufer) + 0.35 * (1 - s.anteil) + (s.km > km * 1.05 ? 0.5 : 0);
 // bis: weiter soll es nicht gehen. zuletzt: Kennungen der letzten Läufe, damit nicht immer dieselbe Runde vorn steht.
